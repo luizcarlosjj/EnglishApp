@@ -7,6 +7,7 @@ import { AdminInvites } from '@/components/profile/AdminInvites'
 import { NotionSync } from '@/components/profile/NotionSync'
 import { getFeedbackLang, setFeedbackLang as saveFeedbackLang, getSoundEnabled, setSoundEnabled as saveSoundEnabled, CORRECTION_LEVELS, getCorrectionLevel, setCorrectionLevel as saveCorrectionLevel } from '@/lib/preferences'
 import type { CorrectionLevel } from '@/lib/types'
+import { InstallApp } from '@/components/profile/InstallApp'
 
 type Tab = 'account' | 'preferences' | 'admin'
 
@@ -189,6 +190,8 @@ export default function ProfilePage() {
         {/* ── PREFERÊNCIAS ── */}
         {tab === 'preferences' && (
           <>
+            <InstallApp />
+
             <section className="bg-wa-dark2 border border-wa-border rounded-xl p-4">
               <h2 className="text-footnote font-semibold text-white mb-1">Idioma do feedback</h2>
               <p className="text-caption text-wa-sub mb-3">Como as correções aparecem na avaliação.</p>
