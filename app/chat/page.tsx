@@ -35,7 +35,7 @@ export default function ChatPage() {
   const [showHelp, setShowHelp] = useState(false)
   const [sendError, setSendError] = useState('')
   const initialized = useRef(false)
-  const messagesEndRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
   const spokenCountRef = useRef(0)
   const blipCountRef = useRef(0)
   const countsSynced = useRef(false)
@@ -77,13 +77,23 @@ export default function ChatPage() {
   }, [assistantCount])
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    const el = listRef.current
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
   }, [messages, isTyping])
 
   // Call ended by itself (time limit, network) → close the overlay
   useEffect(() => {
     if (callOpen && call.status === 'idle') setCallOpen(false)
   }, [callOpen, call.status])
+
+  // Keyboard opening shrinks the viewport — keep the latest message in view
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const stick = () => { const el = listRef.current; if (el) el.scrollTop = el.scrollHeight }
+    vv.addEventListener('resize', stick)
+    return () => vv.removeEventListener('resize', stick)
+  }, [])
 
   useEffect(() => {
     if (!ttsEnabled) return
@@ -160,13 +170,14 @@ export default function ChatPage() {
   if (!hydrated || !scenario || !user) return null
 
   return (
-    <div className="relative flex flex-col h-full">
+    <div className="relative flex flex-col h-full w-full max-w-3xl mx-auto md:border-x md:border-line">
       <ChatHeader
         scenario={scenario}
         isTyping={isTyping}
         ended={ended}
         onBack={handleBack}
         onToggleEngagement={() => setEngagementVisible(!engagementVisible)}
+        engagementVisible={engagementVisible}
         onFinish={() => { endConversation(); router.push('/evaluation') }}
         ttsEnabled={ttsEnabled}
         onToggleTTS={voiceSupported ? toggleTTS : undefined}
@@ -174,9 +185,9 @@ export default function ChatPage() {
         onCall={handleCall}
       />
       {engagementVisible && <EngagementBar value={engagement} />}
-      <div className="flex-1 overflow-y-auto bg-wa-bg px-2.5 py-3 flex flex-col">
+      <div ref={listRef} role="log" aria-label="Conversa" className="flex-1 scroll-area bg-chat px-3 py-3 flex flex-col">
         <div className="text-center my-2">
-          <span className="bg-wa-dark3/80 text-wa-sub text-xs px-2.5 py-1 rounded-lg">{formatChatDate()}</span>
+          <span className="bg-surface-elevated/80 text-muted text-caption px-3 py-1 rounded-lg">{formatChatDate()}</span>
         </div>
         <BriefBanner scenario={scenario} />
         {messages.map((msg, i) => (
@@ -188,11 +199,10 @@ export default function ChatPage() {
         ))}
         {isTyping && <TypingIndicator />}
         {sendError && (
-          <div className="text-center my-1">
-            <span className="bg-red-900/30 text-red-300 text-xs px-3 py-1 rounded-lg">{sendError}</span>
+          <div className="text-center my-1" role="alert">
+            <span className="bg-danger/15 text-danger text-footnote px-3 py-1.5 rounded-lg inline-block">{sendError}</span>
           </div>
         )}
-        <div ref={messagesEndRef} />
       </div>
       {ended ? (
         <EndedBanner onEvaluate={() => router.push('/evaluation')} />

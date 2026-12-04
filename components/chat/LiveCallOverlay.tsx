@@ -19,7 +19,7 @@ export function LiveCallOverlay({ scenario, status, error, elapsed, muted, capti
   const label = status === 'connecting' ? 'chamando…' : status === 'error' ? error : mmss(elapsed)
 
   return (
-    <div className="absolute inset-0 z-30 bg-wa-dark flex flex-col items-center justify-between py-14 px-6">
+    <div role="dialog" aria-modal="true" aria-label={`Chamada de voz com ${scenario.persona.name}`} className="absolute inset-0 z-call bg-background flex flex-col items-center justify-between pt-14 pb-[calc(3.5rem+var(--safe-bottom))] px-6">
       <div className="flex flex-col items-center gap-3 text-center">
         <div className="text-xs text-wa-sub uppercase tracking-wide">🔒 Chamada de voz</div>
         <div className={`w-28 h-28 rounded-full bg-wa-teal flex items-center justify-center text-5xl ${status === 'connecting' ? 'animate-pulse' : ''}`}>
@@ -29,9 +29,9 @@ export function LiveCallOverlay({ scenario, status, error, elapsed, muted, capti
         <div className={`text-sm ${status === 'error' ? 'text-red-300' : 'text-wa-sub'}`}>{label}</div>
       </div>
 
-      <div className="min-h-[5rem] w-full max-w-sm text-center">
+      <div className="min-h-20 w-full max-w-sm text-center" aria-live="polite">
         {caption && (
-          <p className={`text-sm leading-relaxed ${caption.role === 'user' ? 'text-wa-green' : 'text-[#E6EDF3]'}`}>
+          <p lang="en" className={`text-body leading-relaxed ${caption.role === 'user' ? 'text-primary' : 'text-fg'}`}>
             {caption.role === 'user' ? 'Você: ' : ''}{caption.text}
           </p>
         )}
@@ -41,7 +41,8 @@ export function LiveCallOverlay({ scenario, status, error, elapsed, muted, capti
         {status === 'live' && (
           <button
             onClick={onToggleMute}
-            title={muted ? 'Ativar microfone' : 'Silenciar microfone'}
+            aria-label={muted ? 'Ativar microfone' : 'Silenciar microfone'}
+            aria-pressed={muted}
             className={`w-14 h-14 rounded-full flex items-center justify-center transition-colors ${muted ? 'bg-white text-wa-dark' : 'bg-white/15 text-white'}`}
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6">
@@ -53,7 +54,7 @@ export function LiveCallOverlay({ scenario, status, error, elapsed, muted, capti
         )}
         <button
           onClick={onHangUp}
-          title={status === 'error' ? 'Fechar' : 'Desligar'}
+          aria-label={status === 'error' ? 'Fechar' : 'Desligar'}
           className="w-16 h-16 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center transition-colors"
         >
           <svg viewBox="0 0 24 24" fill="currentColor" className="w-7 h-7 rotate-[135deg]">

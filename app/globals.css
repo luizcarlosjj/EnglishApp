@@ -64,8 +64,11 @@
 
   /* App shell = exactly the dynamic viewport; each screen scrolls its own area */
   body {
+    position: fixed;
+    inset: 0 0 auto 0;
     height: 100vh;   /* fallback */
-    height: 100dvh;
+    height: var(--app-height, 100dvh);                  /* visualViewport height (ViewportHeight.tsx) */
+    transform: translateY(var(--app-offset, 0px));      /* follow iOS visual-viewport panning */
     overflow: hidden;
     overscroll-behavior: none;
     padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
