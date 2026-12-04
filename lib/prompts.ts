@@ -24,11 +24,8 @@ function knownMistakesBlock(study?: StudyFocus): string {
 ${study.mistakes.map(m => `- "${m.wrong}" → "${m.correct}"`).join('\n')}\n`
 }
 
-export function buildPersonaPrompt(s: Scenario, engagement: number, study?: StudyFocus): string {
-  const engDesc = engagement > 70 ? 'high — you are engaged and enjoying the conversation'
-    : engagement > 40 ? 'medium — normal, nothing especially good or bad'
-    : engagement > 20 ? 'low — getting bored or a bit frustrated'
-    : 'very low — you are about to end the conversation politely'
+// Character + scenario context shared by the text (WhatsApp) and voice (Gemini Live) personas
+function personaContext(s: Scenario, study?: StudyFocus): string {
   return `You are ${s.persona.name}, ${s.persona.role}.
 Personality: ${s.persona.personality}
 Writing style: ${s.persona.style}
@@ -42,7 +39,15 @@ Your behavioral cues: ${s.behavior}
 If user goes silent, nudge with: ${s.nudges.join(' / ') || '(no nudge needed)'}
 
 The user is an A2/B1 English learner. Stay in character, but if they seem lost, rephrase more simply.
-${studyWordsBlock(study)}
+${studyWordsBlock(study)}`
+}
+
+export function buildPersonaPrompt(s: Scenario, engagement: number, study?: StudyFocus): string {
+  const engDesc = engagement > 70 ? 'high — you are engaged and enjoying the conversation'
+    : engagement > 40 ? 'medium — normal, nothing especially good or bad'
+    : engagement > 20 ? 'low — getting bored or a bit frustrated'
+    : 'very low — you are about to end the conversation politely'
+  return `${personaContext(s, study)}
 CURRENT ENGAGEMENT: ${engDesc} (${engagement}%)
 
 RULES — follow exactly:
@@ -56,6 +61,23 @@ RULES — follow exactly:
 5. "end": true only if the conversation reaches a natural end OR the goal is achieved OR engagement drops critically.
 6. Language errors that don't hinder understanding → just respond naturally (errors appear in the evaluation later)
 7. Language errors that a real person would not understand → react as a real person would ("sorry, what do you mean?")`
+}
+
+// Voice call (Gemini Live): same character, spoken instead of texted. `history` is the WhatsApp chat so far.
+export function buildVoicePrompt(s: Scenario, history: { role: 'user' | 'assistant'; content: string }[], study?: StudyFocus): string {
+  const chat = history.length
+    ? `\nYOUR WHATSAPP CHAT SO FAR (the user is now calling you to continue it):\n${history
+        .map(m => `${m.role === 'user' ? 'USER' : s.persona.name}: ${m.content}`).join('\n')}\n`
+    : `\nThis is the start of the conversation — the user just called you.\n`
+  return `${personaContext(s, study)}${chat}
+RULES — follow exactly:
+1. This is a phone/WhatsApp voice call. Speak as ${s.persona.name} would, in natural spoken English. Stay in character always.
+2. Keep each turn short (1–3 sentences) and speak clearly at a moderate pace — the user is A2/B1.
+3. Do NOT reveal hidden info unless the user asks directly and specifically.
+4. Language errors that don't hinder understanding → just respond naturally (they are evaluated later).
+5. If you really can't understand, react as a real person would ("Sorry, what do you mean?").
+6. Never mention that you are an AI, a tutor, or that this is practice.
+7. If the conversation reaches a natural end, say goodbye naturally.`
 }
 
 export function buildHelperPrompt(s: Scenario, text: string): string {

@@ -59,3 +59,24 @@ export async function fetchSessions(token: string) {
   if (!resp.ok) throw new Error('Failed to load sessions')
   return resp.json()
 }
+
+export async function requestVoiceToken(scenarioCode: string, messages: Message[], token: string) {
+  const resp = await fetch('/api/voice/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    body: JSON.stringify({ scenarioCode, messages: toHistory(messages) }),
+  })
+  const data = await resp.json().catch(() => ({}))
+  if (!resp.ok) throw new Error((data as Record<string, string>).error || String(resp.status))
+  return data as { token: string; model: string; maxSeconds: number }
+}
+
+// Fire-and-forget: duration of a finished voice call for the daily voice limit
+export function reportVoiceSeconds(seconds: number, token: string) {
+  fetch('/api/voice/usage', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    body: JSON.stringify({ seconds }),
+    keepalive: true,
+  }).catch(() => {})
+}

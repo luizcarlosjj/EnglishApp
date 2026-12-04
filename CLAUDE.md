@@ -8,7 +8,7 @@ A WhatsApp-style English conversation simulator. An AI plays the other person; t
 - **Back-end:** Next.js route handlers in `app/api/` (serverless on Vercel)
 - **AI:** OpenAI — `gpt-4o-mini` for persona/helper, `gpt-4o` for evaluator (override with `EVALUATOR_MODEL`). All prompts are built on the server; responses use structured outputs (`json_schema` strict)
 - **Auth + DB:** Supabase (email+password; tables `sessions`, `invites`, `usage_daily`, `study_context`, RLS on all)
-- **Voice:** Web Speech API in the browser (mic dictation + TTS) — `hooks/useVoice.ts`. No server cost.
+- **Voice:** Web Speech API in the browser (mic dictation + TTS) — `hooks/useVoice.ts`, no server cost. Live voice calls via **Gemini Live** (paid tier, `@google/genai`) — `hooks/useLiveCall.ts`
 - **Local dev:** `npm run dev` (Next.js dev server on http://localhost:3000)
 
 ## Auth
@@ -80,7 +80,8 @@ cp .env.example .env
 ```
 - `OPENAI_API_KEY` — https://platform.openai.com/api-keys
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` — Supabase → **Settings → API**
-- Optional: `EVALUATOR_MODEL` (default `gpt-4o`), `DAILY_REQUEST_LIMIT` (default 300 AI requests/user/day)
+- `GEMINI_API_KEY` — voice calls (Gemini Live, paid tier)
+- Optional: `EVALUATOR_MODEL` (default `gpt-4o`), `DAILY_REQUEST_LIMIT` (default 300 AI requests/user/day), `GEMINI_LIVE_MODEL` (default `gemini-3.8-live`), `GEMINI_LIVE_VOICE` (prebuilt voice name), `DAILY_VOICE_SECONDS` (default 1800)
 - Or pull everything from Vercel: `vercel env pull .env.local`
 
 ### 2. Supabase
@@ -114,7 +115,8 @@ In Supabase → Auth → URL Configuration, add your Vercel URL.
   - `helper`: `{ scenarioCode, text }` (Portuguese) → `{ suggestions: [{ text, note }] }` (3 options)
   - `evaluator`: `{ scenarioCode, messages, helpCount, engagementLog, feedbackLang }` → `{ evaluation }`
   - Only `user`/`assistant` roles are accepted; content capped at 2000 chars.
-- Daily limit per user in Supabase (`usage_daily` + `increment_usage`, day in America/Sao_Paulo): `DAILY_REQUEST_LIMIT` AI requests/day → 429. Fails open if the table is missing. `voice_seconds` is reserved for the live voice mode.
+- Daily limit per user in Supabase (`usage_daily` + `increment_usage`, day in America/Sao_Paulo): `DAILY_REQUEST_LIMIT` AI requests/day → 429. Fails open if the table is missing. `voice_seconds` counts live-call time (`DAILY_VOICE_SECONDS`).
+- Voice calls (📞 in the chat header): `POST /api/voice/token` `{ scenarioCode, messages }` builds the voice persona prompt (`buildVoicePrompt`, includes the last 12 chat messages) and returns a single-use Gemini ephemeral token with the model + config **locked** (`lib/server/voice.ts`), plus `maxSeconds` (≤ 600 s/call, limited by today's remaining voice seconds). The browser connects straight to Gemini Live (mic 16 kHz PCM via AudioWorklet, plays 24 kHz PCM); input/output transcriptions are added to the chat as normal messages, so the evaluation covers the call. On hang-up the client reports the duration to `POST /api/voice/usage`.
 - Consecutive messages with the same role are merged before sending to OpenAI (`mergeConsecutiveRoles` in `lib/utils.ts`).
 - Persona replies are structured JSON: each item in `messages` becomes a WhatsApp bubble; `flow` drives engagement; `end` closes the conversation.
 - Engagement starts at 70 (0–100): good +5, ok −2, bad −15. It feeds back into the persona prompt and is logged in `engagement_log`.
@@ -137,9 +139,9 @@ In Supabase → Auth → URL Configuration, add your Vercel URL.
 
 ## Extra features built
 - [x] Voice mode via Web Speech API (mic dictation + TTS)
+- [x] Live voice calls via Gemini Live (ephemeral tokens)
 - [x] Study tab (knowledge materials + per-scenario guides)
 - [x] Profile with preferences; Admin tab with user creation + invite links
 
 ## Optional features (not yet built)
-- Voice via OpenAI Realtime API (WebRTC) / server-side TTS + STT
 - Scenario editor UI (create/edit without touching code)

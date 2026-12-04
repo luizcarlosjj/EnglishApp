@@ -12,6 +12,8 @@ import { ChatInputArea } from '@/components/chat/ChatInputArea'
 import { HelpModal } from '@/components/chat/HelpModal'
 import { EndedBanner } from '@/components/chat/EndedBanner'
 import { BriefBanner } from '@/components/chat/BriefBanner'
+import { LiveCallOverlay } from '@/components/chat/LiveCallOverlay'
+import { useLiveCall } from '@/hooks/useLiveCall'
 import { formatChatDate } from '@/lib/utils'
 import { getSoundEnabled, playBlip } from '@/lib/preferences'
 
@@ -22,10 +24,13 @@ export default function ChatPage() {
   const {
     scenario, messages, engagement, engagementVisible, isTyping, ended,
     setEngagementVisible, inputValue, setInputValue,
-    addUserMessage, processPersonaReply, sendPersonaOpening, endConversation, incrementHelp, startScenario,
+    addUserMessage, addPersonaMessage, processPersonaReply, sendPersonaOpening, endConversation, incrementHelp, startScenario,
   } = useChatStore()
 
   const { isListening, ttsEnabled, startListening, stopListening, speak, speakNow, stopSpeaking, toggleTTS, supported: voiceSupported } = useVoice()
+
+  const call = useLiveCall({ onUserText: addUserMessage, onPersonaText: addPersonaMessage })
+  const [callOpen, setCallOpen] = useState(false)
 
   const [showHelp, setShowHelp] = useState(false)
   const [sendError, setSendError] = useState('')
@@ -67,7 +72,7 @@ export default function ChatPage() {
 
   useEffect(() => {
     if (!countsSynced.current) return
-    if (assistantCount > blipCountRef.current && soundEnabledRef.current) playBlip()
+    if (assistantCount > blipCountRef.current && soundEnabledRef.current && !callOpen) playBlip()
     blipCountRef.current = assistantCount
   }, [assistantCount])
 
@@ -75,14 +80,21 @@ export default function ChatPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, isTyping])
 
+  // Call ended by itself (time limit, network) → close the overlay
+  useEffect(() => {
+    if (callOpen && call.status === 'idle') setCallOpen(false)
+  }, [callOpen, call.status])
+
   useEffect(() => {
     if (!ttsEnabled) return
     const personaMsgs = messages.filter(m => m.role === 'assistant')
+    // Lines from a voice call were already heard — don't read them again
+    if (callOpen) { spokenCountRef.current = personaMsgs.length; return }
     if (personaMsgs.length > spokenCountRef.current) {
       spokenCountRef.current = personaMsgs.length
       speak(personaMsgs[personaMsgs.length - 1].content)
     }
-  }, [messages, ttsEnabled, speak])
+  }, [messages, ttsEnabled, speak, callOpen])
 
   useEffect(() => {
     if (!ttsEnabled) stopSpeaking()
@@ -114,6 +126,19 @@ export default function ChatPage() {
     }
   }
 
+  function handleCall() {
+    if (!scenario || !token) return
+    stopSpeaking()
+    if (isListening) stopListening()
+    setCallOpen(true)
+    call.start(scenario.code, useChatStore.getState().messages, token)
+  }
+
+  function handleHangUp() {
+    call.hangUp()
+    setCallOpen(false)
+  }
+
   function handleMicToggle() {
     if (isListening) {
       stopListening()
@@ -135,7 +160,7 @@ export default function ChatPage() {
   if (!hydrated || !scenario || !user) return null
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="relative flex flex-col h-full">
       <ChatHeader
         scenario={scenario}
         isTyping={isTyping}
@@ -146,6 +171,7 @@ export default function ChatPage() {
         ttsEnabled={ttsEnabled}
         onToggleTTS={voiceSupported ? toggleTTS : undefined}
         onRestart={handleRestart}
+        onCall={handleCall}
       />
       {engagementVisible && <EngagementBar value={engagement} />}
       <div className="flex-1 overflow-y-auto bg-wa-bg px-2.5 py-3 flex flex-col">
@@ -180,6 +206,18 @@ export default function ChatPage() {
           showMic={voiceSupported}
           isListening={isListening}
           onMicToggle={handleMicToggle}
+        />
+      )}
+      {callOpen && (
+        <LiveCallOverlay
+          scenario={scenario}
+          status={call.status}
+          error={call.error}
+          elapsed={call.elapsed}
+          muted={call.muted}
+          caption={call.caption}
+          onToggleMute={call.toggleMute}
+          onHangUp={handleHangUp}
         />
       )}
       {showHelp && token && (
