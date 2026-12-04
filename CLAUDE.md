@@ -6,8 +6,8 @@ A WhatsApp-style English conversation simulator. An AI plays the other person; t
 ## Tech stack
 - **Front-end:** Next.js 15 (App Router) + React 19 + TypeScript, Tailwind CSS + shadcn/ui (Radix), Zustand for chat state
 - **Back-end:** Next.js route handlers in `app/api/` (serverless on Vercel)
-- **AI:** OpenAI — `gpt-4o-mini` for persona/helper, `gpt-4o` for evaluator
-- **Auth + DB:** Supabase (email+password; tables `sessions` and `invites`, RLS on both)
+- **AI:** OpenAI — `gpt-4o-mini` for persona/helper, `gpt-4o` for evaluator (override with `EVALUATOR_MODEL`). All prompts are built on the server; responses use structured outputs (`json_schema` strict)
+- **Auth + DB:** Supabase (email+password; tables `sessions`, `invites`, `usage_daily`, RLS on all)
 - **Voice:** Web Speech API in the browser (mic dictation + TTS) — `hooks/useVoice.ts`. No server cost.
 - **Local dev:** `npm run dev` (Next.js dev server on http://localhost:3000)
 
@@ -30,10 +30,11 @@ O client lê `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` direta
 - Tabela `invites` só é acessada pelo service role (RLS ligado, sem policies).
 
 ## User context
-- Learning goal: job interview practice (tech/software area)
-- Level: B1/B2
-- Main difficulties: verb tenses, prepositions
+- The app is used mainly by Luiz (owner/admin). He studies conversation at Fluency and keeps his lessons in Notion.
+- Level: A2/B1
+- Recurring mistakes: missing verb ("there many" → "there are many"), wrong article ("the Canada", "a nice food"), has/have, word order ("want visit to"), prepositions on/at/in
 - Feedback language: English with Portuguese explanations
+- The student profile + recurring mistakes live in `STUDENT_PROFILE` (`lib/prompts.ts`) and feed the evaluator
 
 ## Current scenarios (10 total)
 | Code | Category | Level | Title |
@@ -63,9 +64,10 @@ The Study tab renders `knowledge/*.md` too, but the topic list is hardcoded: a n
 - `app/api/` — `chat`, `sessions`, `admin/create-user`, `admin/invites` (+ `[token]`), `invite/[token]`, `invite/register`
 - `hooks/useChat.ts` — Zustand store with the whole chat state (persisted in `sessionStorage`, survives refresh)
 - `hooks/useVoice.ts` — Web Speech dictation + TTS; `hooks/useFavorites.ts` — favorite scenarios
-- `lib/scenarios.ts`, `lib/prompts.ts` (persona/evaluator prompts), `lib/api.ts` (client fetch helpers), `lib/preferences.ts` (profile prefs), `lib/types.ts`, `lib/utils.ts`
+- `lib/scenarios.ts`, `lib/prompts.ts` (persona/helper/evaluator prompts — server only), `lib/api.ts` (client fetch helpers), `lib/preferences.ts` (profile prefs), `lib/types.ts`, `lib/utils.ts`
 - `lib/supabase/client.ts` (browser) / `lib/supabase/server.ts` (`requireAuth`, `requireAdmin`, `getAdminClient`)
 - `contexts/auth-context.tsx` — `AuthProvider` + `useAuth`
+- `lib/server/ai.ts` (OpenAI calls + JSON schemas), `lib/server/usage.ts` (daily limit) — server only
 - `supabase/schema.sql` — full DB schema
 
 ---
@@ -78,10 +80,12 @@ cp .env.example .env
 ```
 - `OPENAI_API_KEY` — https://platform.openai.com/api-keys
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` — Supabase → **Settings → API**
+- Optional: `EVALUATOR_MODEL` (default `gpt-4o`), `DAILY_REQUEST_LIMIT` (default 300 AI requests/user/day)
+- Or pull everything from Vercel: `vercel env pull .env.local`
 
 ### 2. Supabase
 1. Use um dos seus projetos existentes em supabase.com
-2. No **SQL Editor**, rode `supabase/schema.sql` (cria `sessions` e `invites`, RLS, policies e índice; idempotente)
+2. No **SQL Editor**, rode `supabase/schema.sql` (cria `sessions`, `invites`, `usage_daily` + função `increment_usage`, RLS, policies e índice; idempotente)
 3. Crie sua conta: **Authentication → Users → Add user** (email + senha)
 4. (Opcional) Torne-se admin com o `UPDATE auth.users ...` acima
 
@@ -105,11 +109,16 @@ In Supabase → Auth → URL Configuration, add your Vercel URL.
 
 ## Architecture notes
 - Secrets (`OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) are server-side only. Only the `NEXT_PUBLIC_*` Supabase URL/anon key reach the browser (safe by design).
-- `POST /api/chat` takes `{ tier, messages }`. Tiers: `persona` (gpt-4o-mini), `helper` (gpt-4o-mini, "How do I say…?" — PT in, 3 EN options out), `evaluator` (gpt-4o). Validates tier allowlist, message count (max 30) and content length (max 6000 chars); in-memory per-user rate limit (30 req/min, per instance).
+- `POST /api/chat` never receives prompts — the client sends `scenarioCode` + data and the server builds the prompt (`lib/prompts.ts`) and calls OpenAI (`lib/server/ai.ts`):
+  - `persona`: `{ scenarioCode, engagement, messages }` → `{ messages: string[], flow: 'good'|'ok'|'bad', end: boolean }` (last 12 messages)
+  - `helper`: `{ scenarioCode, text }` (Portuguese) → `{ suggestions: [{ text, note }] }` (3 options)
+  - `evaluator`: `{ scenarioCode, messages, helpCount, engagementLog, feedbackLang }` → `{ evaluation }`
+  - Only `user`/`assistant` roles are accepted; content capped at 2000 chars.
+- Daily limit per user in Supabase (`usage_daily` + `increment_usage`, day in America/Sao_Paulo): `DAILY_REQUEST_LIMIT` AI requests/day → 429. Fails open if the table is missing. `voice_seconds` is reserved for the live voice mode.
 - Consecutive messages with the same role are merged before sending to OpenAI (`mergeConsecutiveRoles` in `lib/utils.ts`).
-- Persona protocol (`lib/prompts.ts` ↔ `hooks/useChat.ts`): every reply ends with `[FLOW:good|ok|bad]`; `[END]` closes the conversation; `|||` splits a reply into multiple WhatsApp bubbles.
+- Persona replies are structured JSON: each item in `messages` becomes a WhatsApp bubble; `flow` drives engagement; `end` closes the conversation.
 - Engagement starts at 70 (0–100): good +5, ok −2, bad −15. It feeds back into the persona prompt and is logged in `engagement_log`.
-- Sessions are saved via `POST /api/sessions` (server, service role; whitelisted fields). They are saved even if the evaluation fails (`evaluation` = null). Users read only their own sessions (RLS).
+- Sessions are saved via `POST /api/sessions` (server, service role; whitelisted fields, size-capped: 80 messages × 2000 chars, evaluation ≤ 20 KB, `engagement_log` without timestamps). They are saved even if the evaluation fails (`evaluation` = null). Users read only their own sessions (RLS).
 - Profile preferences (feedback language pt/en, notification sound) live in `lib/preferences.ts` and are applied to the evaluator prompt / chat sounds.
 
 ## Build order (original spec)

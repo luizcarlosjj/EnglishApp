@@ -2,7 +2,7 @@
 
 Simulador de conversas em inglês no estilo WhatsApp. Uma IA interpreta um personagem; você pratica respondendo; ao final, uma segunda IA avalia seu inglês com feedback detalhado.
 
-Focado em preparação para entrevistas de emprego na área de tecnologia (nível B1/B2).
+Uso pessoal: prática de conversação (nível A2/B1), com foco nos erros recorrentes do aluno e em entrevistas na área de tecnologia.
 
 ---
 
@@ -72,7 +72,7 @@ SUPABASE_SERVICE_ROLE_KEY=eyJ...
 
 ### 3. Banco de dados (Supabase SQL Editor)
 
-Rode o conteúdo de [supabase/schema.sql](supabase/schema.sql) no **SQL Editor** do Supabase. Ele cria as tabelas `sessions` (histórico, RLS: cada usuário lê/insere só as suas) e `invites` (convites, acessada só pelo servidor), além de um índice em `sessions(user_id, created_at desc)`. O script é idempotente.
+Rode o conteúdo de [supabase/schema.sql](supabase/schema.sql) no **SQL Editor** do Supabase. Ele cria as tabelas `sessions` (histórico, RLS: cada usuário lê/insere só as suas), `invites` (convites, acessada só pelo servidor) e `usage_daily` (limite diário de uso, com a função `increment_usage`), além de um índice em `sessions(user_id, created_at desc)`. O script é idempotente.
 
 ### 4. Criar usuário
 
@@ -171,7 +171,8 @@ EnglishApp/
 ├── lib/
 │   ├── types.ts              # TypeScript interfaces
 │   ├── scenarios.ts          # Array SCENARIOS com os 10 cenários
-│   ├── prompts.ts            # buildPersonaPrompt, buildEvaluatorPrompt
+│   ├── prompts.ts            # prompts de persona/ajuda/avaliação (só servidor)
+│   ├── server/               # ai.ts (OpenAI + JSON schemas), usage.ts (limite diário)
 │   ├── api.ts                # callAPI, saveSession, fetchSessions
 │   ├── preferences.ts        # Preferências do perfil (idioma do feedback, som)
 │   ├── utils.ts              # cn, typingDelay, formatDate, etc.
@@ -179,7 +180,7 @@ EnglishApp/
 │       ├── client.ts         # Supabase client (browser)
 │       └── server.ts         # Supabase server + requireAuth() / requireAdmin()
 ├── supabase/
-│   └── schema.sql            # Schema completo (sessions + invites + RLS)
+│   └── schema.sql            # Schema completo (sessions + invites + usage_daily + RLS)
 ├── knowledge/                # Materiais de estudo (base para novos cenários)
 ├── docs/scenarios/           # Documentação de cada cenário (exibida na aba Estudar)
 ├── tailwind.config.ts        # Tema WhatsApp (cores wa-*)
@@ -213,5 +214,6 @@ Para adicionar cenários: inclua um objeto no array `SCENARIOS` em [lib/scenario
 - `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` são prefixadas com `NEXT_PUBLIC_` (seguro — são chaves públicas por design do Supabase)
 - Todo request autenticado valida o JWT via `supabase.auth.getUser(token)` usando a service role key
 - RLS no Supabase garante que cada usuário acessa apenas suas próprias sessões
-- Campos aceitos no POST `/api/sessions` são validados por whitelist (sem mass assignment)
-- Inputs de `/api/chat` são validados: tier na allowlist, tamanho do array e comprimento do conteúdo
+- Campos aceitos no POST `/api/sessions` são validados por whitelist e têm tamanho limitado
+- Os prompts são montados **no servidor**: o cliente manda só `scenarioCode` + mensagens (papéis `user`/`assistant`), então ninguém consegue usar a chave da OpenAI como proxy
+- Limite diário de requisições de IA por usuário no Supabase (`usage_daily`, `DAILY_REQUEST_LIMIT`)
