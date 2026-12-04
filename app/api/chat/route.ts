@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server'
-import OpenAI from 'openai'
-import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions'
 import { requireAuth } from '@/lib/supabase/server'
-import { mergeConsecutiveRoles } from '@/lib/utils'
+import { SCENARIOS } from '@/lib/scenarios'
+import { personaReply, helperSuggestions, evaluate, type ChatMessage } from '@/lib/server/ai'
+import type { EngagementEntry } from '@/lib/types'
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
-const VALID_TIERS = new Set(['persona', 'helper', 'evaluator'])
-const MAX_MESSAGES = 30           // cap conversations at 30 msgs
-const MAX_CONTENT_LENGTH = 6_000  // tighter limit to reduce token abuse
+const PERSONA_WINDOW = 12          // persona only sees the last N messages
+const MAX_EVAL_MESSAGES = 80
+const MAX_CONTENT_LENGTH = 2_000
+const MAX_HELP_TEXT = 500
 
 // Per-user rate limiting: 30 requests/minute (in-memory, per-instance)
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>()
@@ -32,6 +32,30 @@ function checkRateLimit(userId: string): boolean {
   return true
 }
 
+function bad(error: string) {
+  return NextResponse.json({ error }, { status: 400 })
+}
+
+// Only user/assistant roles with bounded content — never system prompts from the client
+function parseMessages(raw: unknown, max: number): ChatMessage[] | null {
+  if (!Array.isArray(raw) || raw.length === 0) return null
+  const out: ChatMessage[] = []
+  for (const m of raw.slice(-max)) {
+    if (!m || (m.role !== 'user' && m.role !== 'assistant') || typeof m.content !== 'string') return null
+    out.push({ role: m.role, content: m.content.slice(0, MAX_CONTENT_LENGTH) })
+  }
+  return out
+}
+
+function parseEngagementLog(raw: unknown): EngagementEntry[] {
+  if (!Array.isArray(raw)) return []
+  return raw.slice(-40).flatMap(e =>
+    e && ['good', 'ok', 'bad'].includes(e.flow) && typeof e.engagement === 'number'
+      ? [{ flow: e.flow, engagement: e.engagement }]
+      : []
+  )
+}
+
 export async function POST(request: Request) {
   const { user, error: authError } = await requireAuth(request)
   if (!user) return authError!
@@ -41,32 +65,37 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json().catch(() => null)
-  if (!body) return NextResponse.json({ error: 'Invalid body' }, { status: 400 })
+  if (!body) return bad('Invalid body')
 
-  const { tier, messages } = body
-
-  if (!VALID_TIERS.has(tier)) return NextResponse.json({ error: 'Invalid tier' }, { status: 400 })
-  if (!Array.isArray(messages) || messages.length === 0) return NextResponse.json({ error: 'Invalid messages' }, { status: 400 })
-  if (messages.length > MAX_MESSAGES) return NextResponse.json({ error: 'Too many messages' }, { status: 400 })
-  if (messages.some((m: { role?: unknown; content?: unknown }) => typeof m?.role !== 'string' || typeof m?.content !== 'string' || (m.content as string).length > MAX_CONTENT_LENGTH)) {
-    return NextResponse.json({ error: 'Invalid message format' }, { status: 400 })
-  }
-
-  const model = tier === 'evaluator' ? 'gpt-4o' : 'gpt-4o-mini'
-  const maxTokens = tier === 'evaluator' ? 1800 : tier === 'helper' ? 300 : 250
-  const temperature = tier === 'evaluator' ? 0.3 : 0.85
+  const scenario = SCENARIOS.find(s => s.code === body.scenarioCode)
+  if (!scenario) return bad('Invalid scenario')
 
   try {
-    const completion = await openai.chat.completions.create({
-      model,
-      messages: mergeConsecutiveRoles(messages) as ChatCompletionMessageParam[],
-      max_tokens: maxTokens,
-      temperature,
-    })
-    return NextResponse.json({ content: completion.choices[0].message.content })
+    switch (body.tier) {
+      case 'persona': {
+        const messages = parseMessages(body.messages, PERSONA_WINDOW)
+        if (!messages) return bad('Invalid messages')
+        const engagement = Math.min(100, Math.max(0, Number(body.engagement) || 0))
+        return NextResponse.json(await personaReply(scenario, engagement, messages))
+      }
+      case 'helper': {
+        const text = typeof body.text === 'string' ? body.text.trim() : ''
+        if (!text || text.length > MAX_HELP_TEXT) return bad('Invalid text')
+        return NextResponse.json({ suggestions: await helperSuggestions(scenario, text) })
+      }
+      case 'evaluator': {
+        const messages = parseMessages(body.messages, MAX_EVAL_MESSAGES)
+        if (!messages) return bad('Invalid messages')
+        const helpCount = Math.max(0, Math.floor(Number(body.helpCount) || 0))
+        const lang = body.feedbackLang === 'en' ? 'en' : 'pt'
+        const evaluation = await evaluate(scenario, messages, helpCount, parseEngagementLog(body.engagementLog), lang)
+        return NextResponse.json({ evaluation })
+      }
+      default:
+        return bad('Invalid tier')
+    }
   } catch (e: unknown) {
-    const err = e as Error
-    console.error('OpenAI error:', err.message)
+    console.error('OpenAI error:', (e as Error).message)
     return NextResponse.json({ error: 'AI service unavailable' }, { status: 500 })
   }
 }

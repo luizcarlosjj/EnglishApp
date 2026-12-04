@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
-import type { Scenario } from '@/lib/types'
-import { callAPI } from '@/lib/api'
+import type { Scenario, HelpSuggestion } from '@/lib/types'
+import { requestHelp } from '@/lib/api'
 
 interface Props {
   scenario: Scenario
@@ -11,11 +11,9 @@ interface Props {
   onHelpUsed: () => void
 }
 
-interface Suggestion { text: string; note: string }
-
 export function HelpModal({ scenario, token, onClose, onSelect, onHelpUsed }: Props) {
   const [input, setInput] = useState('')
-  const [suggestions, setSuggestions] = useState<Suggestion[]>([])
+  const [suggestions, setSuggestions] = useState<HelpSuggestion[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -24,17 +22,8 @@ export function HelpModal({ scenario, token, onClose, onSelect, onHelpUsed }: Pr
     setLoading(true)
     setError('')
     setSuggestions([])
-    const prompt = `You are an English language tutor. The student wants to say the following in a WhatsApp conversation:
-"${input}"
-
-Context: they are in a ${scenario.level} level chat.
-
-Give exactly 3 natural English options for saying this, from most casual to most formal. Return ONLY JSON array:
-[{"text":"...","note":"brief note in Portuguese about register/tone"}]`
     try {
-      const data = await callAPI('helper', [{ role: 'user', content: prompt }], token)
-      const parsed = JSON.parse(data.content.replace(/```json?/g, '').replace(/```/g, '').trim())
-      setSuggestions(parsed)
+      setSuggestions(await requestHelp(scenario.code, input.trim(), token))
       onHelpUsed()
     } catch {
       setError('Erro ao buscar sugestões. Tente novamente.')

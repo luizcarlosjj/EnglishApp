@@ -1,4 +1,4 @@
-export type FeedbackLang = 'pt' | 'en'
+import type { FeedbackLang } from './types'
 
 const FEEDBACK_LANG_KEY = 'eng_feedback_lang'
 const SOUND_KEY = 'eng_sound_enabled'

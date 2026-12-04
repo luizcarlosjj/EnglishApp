@@ -1,4 +1,14 @@
-import type { Scenario, EngagementEntry } from './types'
+import type { Scenario, EngagementEntry, FeedbackLang } from './types'
+
+// Server-only: prompts are built in /api/chat, never on the client.
+
+const STUDENT_PROFILE = `STUDENT PROFILE: Brazilian adult, English level A2/B1, studies conversation at Fluency.
+Known recurring mistakes:
+- missing verb ("there many people" → "there are many people")
+- wrong article ("the Canada", "a nice food")
+- has/have agreement ("she have")
+- word order ("I want visit to" → "I want to visit")
+- prepositions on/at/in ("in Saturday" → "on Saturday")`
 
 export function buildPersonaPrompt(s: Scenario, engagement: number): string {
   const engDesc = engagement > 70 ? 'high — you are engaged and enjoying the conversation'
@@ -17,19 +27,30 @@ Hidden info — ONLY reveal if directly and specifically asked: ${s.hidden.join(
 Your behavioral cues: ${s.behavior}
 If user goes silent, nudge with: ${s.nudges.join(' / ') || '(no nudge needed)'}
 
+The user is an A2/B1 English learner. Stay in character, but if they seem lost, rephrase more simply.
+
 CURRENT ENGAGEMENT: ${engDesc} (${engagement}%)
 
 RULES — follow exactly:
 1. Reply as ${s.persona.name} texting on WhatsApp. Stay in character always.
-2. Multiple short messages: separate with ||| (NOT newlines or line breaks). Typical WhatsApp style.
+2. "messages": 1 to 4 short WhatsApp messages, each one a separate bubble.
 3. Do NOT reveal hidden info unless the user asks directly and specifically.
-4. End EVERY reply with exactly one tag: [FLOW:good], [FLOW:ok], or [FLOW:bad]
+4. "flow" rates the user's last message:
    - good: conversation flowed well, user communicated clearly and appropriately
    - ok: neutral, no major issue
    - bad: user was confusing, too brief (one word), repeated themselves, or used wrong tone for this relationship
-5. If conversation reaches a natural end OR the goal is achieved OR engagement drops critically: end with [END] after [FLOW:xxx]
+5. "end": true only if the conversation reaches a natural end OR the goal is achieved OR engagement drops critically.
 6. Language errors that don't hinder understanding → just respond naturally (errors appear in the evaluation later)
 7. Language errors that a real person would not understand → react as a real person would ("sorry, what do you mean?")`
+}
+
+export function buildHelperPrompt(s: Scenario, text: string): string {
+  return `You are an English language tutor. The student wants to say the following in a WhatsApp conversation:
+"${text}"
+
+Context: "${s.title}" — ${s.relationship}. The student is A2/B1.
+
+Give exactly 3 natural English options for saying this, from most casual to most formal, each with a brief note in Portuguese about register/tone.`
 }
 
 export function buildEvaluatorPrompt(
@@ -37,19 +58,15 @@ export function buildEvaluatorPrompt(
   transcript: string,
   helpCount: number,
   engagementLog: EngagementEntry[],
-  feedbackLang: 'pt' | 'en' = 'pt'
+  feedbackLang: FeedbackLang = 'pt'
 ): string {
   const en = feedbackLang === 'en'
-  const resumoSpec = en
-    ? '2 sentences in English summarising performance. Explain specific points in simple English (no Portuguese).'
-    : '2 sentences in English summarising performance. Add Portuguese explanations in parentheses for specific points.'
-  const explicacaoSpec = en ? 'short explanation in simple English' : 'short Portuguese explanation'
-  const fortesSpec = en ? '2-3 strengths in English' : '2-3 strengths in Portuguese'
-  const melhoriasSpec = en ? '2-3 improvements in English' : '2-3 improvements in Portuguese'
   const langNote = en
-    ? 'Write ALL feedback and explanations (resumo, explicacao, pontos_fortes, melhorias) in clear, simple English — do NOT use Portuguese. Keep the JSON keys exactly as shown.'
-    : 'Feedback/explanations in Portuguese.'
+    ? 'Write ALL feedback and explanations (resumo, explicacao, pontos_fortes, melhorias) in clear, simple English — do NOT use Portuguese.'
+    : 'resumo: 2 sentences in English, with Portuguese explanations in parentheses for specific points. explicacao, pontos_fortes and melhorias in Portuguese.'
   return `You are an English language teacher evaluating a student's WhatsApp conversation practice.
+
+${STUDENT_PROFILE}
 
 SCENARIO: ${s.title} (${s.cefr}, ${s.level})
 Relationship: ${s.relationship}
@@ -63,20 +80,15 @@ ${transcript}
 HELP BUTTON used: ${helpCount} times
 ENGAGEMENT LOG: ${JSON.stringify(engagementLog.map(e => ({ flow: e.flow, engagement: e.engagement })).slice(0, 20))}
 
-Return ONLY valid JSON (no markdown, no extra text):
-{
-  "objetivo_alcancado": true or false,
-  "nivel_estimado": "A2|B1|B2|C1|C2",
-  "nota_geral": 0-100,
-  "notas": {"gramatica":1-5,"vocabulario":1-5,"naturalidade":1-5,"clareza":1-5,"tom_adequado":1-5},
-  "resumo": "${resumoSpec}",
-  "correcoes": [{"original":"...","corrigido":"...","explicacao":"${explicacaoSpec}","tipo":"gramática|vocabulário|naturalidade|tom"}],
-  "jeito_mais_natural": [{"original":"...","nativo_diria":"..."}],
-  "vocab_usado": ["words from target vocab actually used"],
-  "vocab_sugerido": ["target vocab words the student could have used"],
-  "pontos_fortes": ["${fortesSpec}"],
-  "melhorias": ["${melhoriasSpec}"],
-  "conversa_ideal": "How a fluent ${s.cefr} speaker would conduct this — only the student's messages, separated by |||"
-}
-Max 8 corrections. Prioritise errors that hurt communication or repeat. ${langNote}`
+Fill the JSON fields:
+- objetivo_alcancado: whether the goal/success criterion was met
+- nivel_estimado: A2, B1, B2, C1 or C2
+- nota_geral: 0-100
+- notas: each criterion 1-5
+- correcoes: max 8; prioritise errors that hurt communication, repeat, or match the student's known recurring mistakes. tipo: gramática, vocabulário, naturalidade or tom
+- jeito_mais_natural: sentences that were correct but unnatural, with what a native would say
+- vocab_usado: target vocab actually used; vocab_sugerido: target vocab the student could have used
+- pontos_fortes / melhorias: 2-3 items each. If the student repeated a known recurring mistake, mention it in melhorias.
+- conversa_ideal: how a fluent ${s.cefr} speaker would conduct this — only the student's messages, separated by |||
+${langNote}`
 }

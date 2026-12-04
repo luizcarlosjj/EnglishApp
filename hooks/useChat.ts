@@ -2,8 +2,7 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import type { Scenario, Message, EngagementEntry, Evaluation } from '@/lib/types'
 import { typingDelay, sleep, now } from '@/lib/utils'
-import { buildPersonaPrompt } from '@/lib/prompts'
-import { callAPI } from '@/lib/api'
+import { requestPersonaReply } from '@/lib/api'
 
 interface ChatStore {
   scenario: Scenario | null
@@ -75,7 +74,7 @@ export const useChatStore = create<ChatStore>()(persist((set, get) => ({
     if (flow === 'good') next = Math.min(100, next + 5)
     else if (flow === 'ok') next = Math.max(0, next - 2)
     else if (flow === 'bad') next = Math.max(0, next - 15)
-    const entry: EngagementEntry = { flow, engagement: next, ts: Date.now() }
+    const entry: EngagementEntry = { flow, engagement: next }
     set(state => ({ engagement: next, engagementLog: [...state.engagementLog, entry] }))
   },
 
@@ -90,40 +89,16 @@ export const useChatStore = create<ChatStore>()(persist((set, get) => ({
 
   processPersonaReply: async (token) => {
     const state = get()
-    const s = state.scenario!
-    const systemPrompt = buildPersonaPrompt(s, state.engagement)
-    const WINDOW = 12
-    const recentMessages = state.messages.slice(-WINDOW)
-    const apiMessages = [
-      { role: 'system', content: systemPrompt },
-      ...recentMessages.map(m => ({ role: m.role, content: m.content }))
-    ]
-
-    let rawText: string
+    let reply
     try {
-      const data = await callAPI('persona', apiMessages, token)
-      rawText = data.content
+      reply = await requestPersonaReply(state.scenario!.code, state.engagement, state.messages, token)
     } catch {
       throw new Error('connection_error')
     }
 
-    let text = rawText
-    let flow: 'good' | 'ok' | 'bad' = 'ok'
-    let ended = false
+    get().updateEngagement(reply.flow)
 
-    const flowMatch = text.match(/\[FLOW:(good|ok|bad)\]/i)
-    if (flowMatch) {
-      flow = flowMatch[1].toLowerCase() as 'good' | 'ok' | 'bad'
-      text = text.replace(flowMatch[0], '').trim()
-    }
-    if (/\[END\]/i.test(text)) {
-      ended = true
-      text = text.replace(/\[END\]/i, '').trim()
-    }
-
-    get().updateEngagement(flow)
-
-    const parts = text.split('|||').map((p: string) => p.trim()).filter(Boolean)
+    const parts = reply.messages
     for (let i = 0; i < parts.length; i++) {
       set({ isTyping: true })
       await sleep(typingDelay(parts[i]))
@@ -132,7 +107,7 @@ export const useChatStore = create<ChatStore>()(persist((set, get) => ({
       if (i < parts.length - 1) await sleep(350)
     }
 
-    if (ended || get().engagement <= 0) get().endConversation()
+    if (reply.end || get().engagement <= 0) get().endConversation()
   },
 
   sendPersonaOpening: async (_token: string) => {

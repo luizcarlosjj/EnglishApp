@@ -3,8 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/auth-context'
 import { useChatStore, useChatHydrated } from '@/hooks/useChat'
-import { buildEvaluatorPrompt } from '@/lib/prompts'
-import { callAPI, saveSession } from '@/lib/api'
+import { requestEvaluation, saveSession } from '@/lib/api'
 import { SCORE_LABELS } from '@/lib/utils'
 import { getFeedbackLang } from '@/lib/preferences'
 import type { Evaluation } from '@/lib/types'
@@ -53,17 +52,9 @@ export default function EvaluationPage() {
     setLoading(true)
     setError('')
 
-    const transcript = messages.map(m =>
-      `${m.role === 'user' ? 'STUDENT' : scenario.persona.name}: ${m.content}`
-    ).join('\n')
-
-    const prompt = buildEvaluatorPrompt(scenario, transcript, helpCount, engagementLog, getFeedbackLang())
-
     try {
-      const data = await callAPI('evaluator', [{ role: 'user', content: prompt }], token)
+      const ev = await requestEvaluation(scenario.code, messages, helpCount, engagementLog, getFeedbackLang(), token)
       if (leftRef.current) return
-      const raw = data.content.replace(/```json?/g, '').replace(/```/g, '').trim()
-      const ev: Evaluation = JSON.parse(raw)
       setEvaluation(ev)
       persistSession(ev)
     } catch (e: unknown) {

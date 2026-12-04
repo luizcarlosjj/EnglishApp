@@ -35,10 +35,11 @@ export interface Message {
   time: string
 }
 
+export type Flow = 'good' | 'ok' | 'bad'
+
 export interface EngagementEntry {
-  flow: 'good' | 'ok' | 'bad'
+  flow: Flow
   engagement: number
-  ts: number
 }
 
 export interface EvaluationScores {
@@ -85,4 +86,15 @@ export interface Session {
   created_at: string
 }
 
-export type Tier = 'persona' | 'helper' | 'evaluator'
+export type FeedbackLang = 'pt' | 'en'
+
+export interface PersonaReply {
+  messages: string[]
+  flow: Flow
+  end: boolean
+}
+
+export interface HelpSuggestion {
+  text: string
+  note: string
+}
