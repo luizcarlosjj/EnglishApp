@@ -21,12 +21,12 @@ export function LiveCallOverlay({ scenario, status, error, elapsed, muted, capti
   return (
     <div role="dialog" aria-modal="true" aria-label={`Chamada de voz com ${scenario.persona.name}`} className="absolute inset-0 z-call bg-background flex flex-col items-center justify-between pt-14 pb-[calc(3.5rem+var(--safe-bottom))] px-6">
       <div className="flex flex-col items-center gap-3 text-center">
-        <div className="text-xs text-wa-sub uppercase tracking-wide">🔒 Chamada de voz</div>
+        <div className="text-caption text-wa-sub uppercase tracking-wide">🔒 Chamada de voz</div>
         <div className={`w-28 h-28 rounded-full bg-wa-teal flex items-center justify-center text-5xl ${status === 'connecting' ? 'animate-pulse' : ''}`}>
           {scenario.emoji}
         </div>
-        <div className="text-white text-2xl font-semibold">{scenario.persona.name}</div>
-        <div className={`text-sm ${status === 'error' ? 'text-red-300' : 'text-wa-sub'}`}>{label}</div>
+        <div className="text-white text-headline font-semibold">{scenario.persona.name}</div>
+        <div className={`text-footnote ${status === 'error' ? 'text-danger' : 'text-wa-sub'}`}>{label}</div>
       </div>
 
       <div className="min-h-20 w-full max-w-sm text-center" aria-live="polite">

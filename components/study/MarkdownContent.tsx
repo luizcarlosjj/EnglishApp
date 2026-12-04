@@ -89,20 +89,20 @@ export function MarkdownContent({ content }: { content: string }) {
   const blocks = parseBlocks(content)
 
   return (
-    <div className="text-sm text-[#c9d1d9] leading-relaxed">
+    <div lang="en" className="text-body text-fg-secondary leading-relaxed [overflow-wrap:anywhere]">
       {blocks.map((block, i) => {
         switch (block.t) {
           case 'h1':
             return null // title already shown in header
           case 'h2':
             return (
-              <h2 key={i} className="text-base font-bold text-white mt-5 mb-2 first:mt-0">
+              <h2 key={i} className="text-body font-bold text-white mt-5 mb-2 first:mt-0">
                 <Inline text={block.text} />
               </h2>
             )
           case 'h3':
             return (
-              <h3 key={i} className="text-sm font-semibold text-wa-green mt-4 mb-1.5">
+              <h3 key={i} className="text-body-lg font-semibold text-primary mt-5 mb-2">
                 <Inline text={block.text} />
               </h3>
             )
@@ -122,7 +122,7 @@ export function MarkdownContent({ content }: { content: string }) {
           case 'table':
             return (
               <div key={i} className="overflow-x-auto mb-3 -mx-1">
-                <table className="w-full text-xs border-collapse">
+                <table className="w-full text-footnote border-collapse">
                   <thead>
                     <tr>
                       {block.head.map((h, j) => (
@@ -148,7 +148,7 @@ export function MarkdownContent({ content }: { content: string }) {
             )
           case 'p':
             return (
-              <p key={i} className="mb-2 text-[#8b949e]">
+              <p key={i} className="mb-2 text-muted">
                 <Inline text={block.text} />
               </p>
             )

@@ -38,7 +38,7 @@ export function ChatInputArea({ value, onChange, onSend, onHelp, disabled, isLis
 
   return (
     <div className="bg-surface border-t border-line px-2 pt-2 pb-[calc(0.5rem+var(--safe-bottom))] flex items-center gap-2 flex-shrink-0">
-      <button onClick={onHelp} aria-label="Como digo em inglês…?" className="w-11 h-11 bg-surface-elevated border border-line rounded-full flex items-center justify-center text-lg hover:bg-background active:bg-background transition-colors duration-fast flex-shrink-0">
+      <button onClick={onHelp} aria-label="Como digo em inglês…?" className="w-11 h-11 bg-surface-elevated border border-line rounded-full flex items-center justify-center text-body-lg hover:bg-background active:bg-background transition-colors duration-fast flex-shrink-0">
         💡
       </button>
       <div className="flex-1 min-w-0 bg-surface-elevated rounded-3xl flex items-center px-4 py-2 border border-line focus-within:border-primary/60 transition-colors duration-fast">
@@ -53,7 +53,7 @@ export function ChatInputArea({ value, onChange, onSend, onHelp, disabled, isLis
           enterKeyHint="enter"
           aria-label="Mensagem"
           disabled={disabled}
-          className="flex-1 min-w-0 border-none outline-none text-base bg-transparent resize-none max-h-28 text-fg placeholder-muted disabled:opacity-50 focus-visible:outline-none"
+          className="flex-1 min-w-0 border-none outline-none text-body bg-transparent resize-none max-h-28 text-fg placeholder-muted disabled:opacity-50 focus-visible:outline-none"
         />
       </div>
       {showMic && (
@@ -64,7 +64,7 @@ export function ChatInputArea({ value, onChange, onSend, onHelp, disabled, isLis
           aria-pressed={isListening}
           className={`w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 transition-all ${
             isListening
-              ? 'bg-red-500 hover:bg-red-600 animate-pulse'
+              ? 'bg-danger hover:bg-red-600 animate-pulse'
               : 'bg-surface-elevated border border-line hover:bg-background active:bg-background'
           } disabled:opacity-40`}
         >

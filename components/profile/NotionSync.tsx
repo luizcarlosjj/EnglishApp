@@ -51,8 +51,8 @@ export function NotionSync({ token }: { token: string }) {
     <section className="bg-wa-dark2 border border-wa-border rounded-xl p-4">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-white">Notion</h2>
-          <p className="text-xs text-wa-sub mt-0.5">
+          <h2 className="text-footnote font-semibold text-white">Notion</h2>
+          <p className="text-caption text-wa-sub mt-0.5">
             {!status ? 'Carregando…'
               : status.synced && status.synced_at ? `Sincronizado ${timeAgo(status.synced_at)}`
               : 'Ainda não sincronizado'}
@@ -60,19 +60,19 @@ export function NotionSync({ token }: { token: string }) {
         </div>
         <button
           onClick={handleSync} disabled={syncing}
-          className="bg-wa-green text-wa-dark font-semibold text-sm px-4 py-2 rounded-lg hover:bg-wa-teal transition-colors disabled:opacity-50 flex-shrink-0"
+          className="bg-wa-green text-wa-dark font-semibold text-footnote px-4 py-2 rounded-lg hover:bg-wa-teal transition-colors disabled:opacity-50 flex-shrink-0"
         >
           {syncing ? 'Sincronizando…' : 'Sincronizar'}
         </button>
       </div>
       {status?.counts && (
-        <div className="flex gap-4 mt-3 text-xs text-wa-sub">
+        <div className="flex gap-4 mt-3 text-caption text-wa-sub">
           <span><strong className="text-white">{status.counts.vocab}</strong> palavras</span>
           <span><strong className="text-white">{status.counts.mistakes}</strong> erros</span>
           <span><strong className="text-white">{status.counts.lessons}</strong> aulas</span>
         </div>
       )}
-      {msg && <p className={`text-xs mt-2 ${msg.ok ? 'text-wa-green' : 'text-red-400'}`}>{msg.text}</p>}
+      {msg && <p className={`text-caption mt-2 ${msg.ok ? 'text-wa-green' : 'text-danger'}`}>{msg.text}</p>}
     </section>
   )
 }

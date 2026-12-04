@@ -67,65 +67,65 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
     return (
       <div className="flex flex-col items-center justify-center h-full bg-wa-dark px-6 text-center gap-4">
         <div className="text-5xl">🔗</div>
-        <h1 className="text-lg font-bold text-white">Link inválido</h1>
-        <p className="text-sm text-wa-sub">{invalidReason}</p>
-        <p className="text-xs text-wa-sub">Peça um novo link ao administrador.</p>
+        <h1 className="text-body-lg font-bold text-white">Link inválido</h1>
+        <p className="text-footnote text-wa-sub">{invalidReason}</p>
+        <p className="text-caption text-wa-sub">Peça um novo link ao administrador.</p>
       </div>
     )
   }
 
   return (
     <div className="flex flex-col h-full bg-wa-dark">
-      <div className="bg-wa-dark2 border-b border-wa-border px-5 py-4 flex-shrink-0">
+      <div className="bg-wa-dark2 border-b border-wa-border content-gutter py-4 flex-shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-wa-green/10 border border-wa-green/30 flex items-center justify-center text-xl">🎓</div>
+          <div className="w-10 h-10 rounded-full bg-wa-green/10 border border-wa-green/30 flex items-center justify-center text-title">🎓</div>
           <div>
-            <h1 className="text-base font-bold text-white">Criar sua conta</h1>
-            <p className="text-xs text-wa-sub">English Practice App</p>
+            <h1 className="text-body font-bold text-white">Criar sua conta</h1>
+            <p className="text-caption text-wa-sub">English Practice App</p>
           </div>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-5 py-6">
-        <p className="text-sm text-[#c9d1d9] mb-6 leading-relaxed">
+      <div className="flex-1 scroll-area py-6 content-gutter">
+        <p className="text-footnote text-fg-secondary mb-6 leading-relaxed">
           Você foi convidado para acessar o simulador de conversas em inglês. Crie sua conta abaixo para começar.
         </p>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
           <div>
-            <label className="block text-xs text-wa-sub mb-1.5">Email</label>
+            <label className="block text-caption text-wa-sub mb-1.5">Email</label>
             <input
               type="email" value={email} onChange={e => setEmail(e.target.value)}
               placeholder="seu@email.com" autoComplete="email"
-              className="w-full bg-wa-dark2 border border-wa-border rounded-xl px-4 py-3 text-base text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
+              className="w-full bg-wa-dark2 border border-wa-border rounded-xl px-4 py-3 text-body text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
             />
           </div>
           <div>
-            <label className="block text-xs text-wa-sub mb-1.5">Senha</label>
+            <label className="block text-caption text-wa-sub mb-1.5">Senha</label>
             <input
               type="password" value={password} onChange={e => setPassword(e.target.value)}
               placeholder="Mínimo 8 caracteres" autoComplete="new-password"
-              className="w-full bg-wa-dark2 border border-wa-border rounded-xl px-4 py-3 text-base text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
+              className="w-full bg-wa-dark2 border border-wa-border rounded-xl px-4 py-3 text-body text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
             />
           </div>
           <div>
-            <label className="block text-xs text-wa-sub mb-1.5">Confirmar senha</label>
+            <label className="block text-caption text-wa-sub mb-1.5">Confirmar senha</label>
             <input
               type="password" value={confirmPw} onChange={e => setConfirmPw(e.target.value)}
               placeholder="Repita a senha" autoComplete="new-password"
-              className="w-full bg-wa-dark2 border border-wa-border rounded-xl px-4 py-3 text-base text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
+              className="w-full bg-wa-dark2 border border-wa-border rounded-xl px-4 py-3 text-body text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
             />
           </div>
 
           {formError && (
-            <div className="bg-red-950 border border-red-800 text-red-300 text-sm px-4 py-3 rounded-xl">
+            <div className="bg-danger/15 border border-danger/40 text-danger text-footnote px-4 py-3 rounded-xl">
               {formError}
             </div>
           )}
 
           <button
             type="submit" disabled={submitting}
-            className="w-full bg-wa-green text-wa-dark font-bold py-3.5 rounded-xl text-sm hover:bg-wa-teal transition-colors disabled:opacity-50 mt-1"
+            className="w-full bg-wa-green text-wa-dark font-bold py-3.5 rounded-xl text-footnote hover:bg-wa-teal transition-colors disabled:opacity-50 mt-1"
           >
             {submitting ? 'Criando conta…' : 'Criar conta e entrar'}
           </button>

@@ -89,6 +89,15 @@
 @layer utilities {
   .pt-safe { padding-top: var(--safe-top); }
   .pb-safe { padding-bottom: var(--safe-bottom); }
+  /* Centered content column on wide screens; scrollbar stays at the edge */
+  .content-gutter {
+    padding-left: max(1rem, calc((100% - 48rem) / 2));
+    padding-right: max(1rem, calc((100% - 48rem) / 2));
+  }
+  .content-gutter-0 {
+    padding-left: max(0px, calc((100% - 48rem) / 2));
+    padding-right: max(0px, calc((100% - 48rem) / 2));
+  }
   .scroll-area {
     overflow-y: auto;
     overscroll-behavior: contain;

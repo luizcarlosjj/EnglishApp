@@ -59,7 +59,7 @@ export function HelpModal({ scenario, token, onClose, onSelect, onHelpUsed }: Pr
         placeholder="Ex: quero dizer que não consigo comparecer amanhã…"
         rows={2}
         aria-label="O que você quer dizer, em português"
-        className="w-full bg-surface-elevated border border-line rounded-control px-4 py-3 text-fg text-base resize-none outline-none focus:border-primary placeholder-muted"
+        className="w-full bg-surface-elevated border border-line rounded-control px-4 py-3 text-fg text-body resize-none outline-none focus:border-primary placeholder-muted"
       />
       <div aria-live="polite">
         {loading && <p className="text-muted text-footnote py-2">Buscando sugestões…</p>}

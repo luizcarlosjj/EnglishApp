@@ -46,9 +46,9 @@ export default function ScenariosPage() {
   return (
     <div className="flex flex-col h-full bg-wa-dark">
       {/* Header */}
-      <div className="bg-wa-dark2 border-b border-wa-border px-5 pt-4 pb-0 sticky top-0 z-10 flex-shrink-0">
+      <div className="bg-wa-dark2 border-b border-wa-border content-gutter pt-4 pb-0 sticky top-0 z-10 flex-shrink-0">
         <div className="flex items-center justify-between mb-3">
-          <h1 className="text-xl font-bold text-white">Cenários</h1>
+          <h1 className="text-title font-bold text-white">Cenários</h1>
         </div>
         {/* Category tabs */}
         <div className="flex gap-0 overflow-x-auto -mx-5 px-5" style={{ scrollbarWidth: 'none' }}>
@@ -56,7 +56,8 @@ export default function ScenariosPage() {
             <button
               key={cat.key}
               onClick={() => setFilter(cat.key)}
-              className={`whitespace-nowrap px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-all flex-shrink-0 ${
+              aria-pressed={filter === cat.key}
+              className={`whitespace-nowrap min-h-touch px-4 text-footnote font-semibold border-b-2 transition-colors duration-fast flex-shrink-0 active:bg-white/5 ${
                 filter === cat.key
                   ? 'text-wa-green border-wa-green'
                   : 'text-wa-sub border-transparent hover:text-white'
@@ -69,11 +70,11 @@ export default function ScenariosPage() {
       </div>
 
       {/* Grid */}
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="flex-1 scroll-area py-4 content-gutter">
         {filter === 'fav' && filtered.length === 0 ? (
           <div className="text-center py-16 text-wa-sub">
             <div className="text-4xl mb-3">⭐</div>
-            <p className="text-sm">Nenhum favorito ainda.<br />Toque na estrela em qualquer cenário para salvar.</p>
+            <p className="text-footnote">Nenhum favorito ainda.<br />Toque na estrela em qualquer cenário para salvar.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

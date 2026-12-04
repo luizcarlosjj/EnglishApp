@@ -12,9 +12,9 @@ interface Invite {
 }
 
 function InviteStatus({ invite }: { invite: Invite }) {
-  if (invite.revoked) return <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-red-950 text-red-400">Revogado</span>
-  if (invite.used_by) return <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-green-950 text-green-400">Usado</span>
-  return <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-yellow-950 text-yellow-400">Pendente</span>
+  if (invite.revoked) return <span className="text-caption font-semibold uppercase px-2 py-0.5 rounded-full bg-danger/15 text-danger">Revogado</span>
+  if (invite.used_by) return <span className="text-caption font-semibold uppercase px-2 py-0.5 rounded-full bg-success/15 text-success">Usado</span>
+  return <span className="text-caption font-semibold uppercase px-2 py-0.5 rounded-full bg-warning/15 text-warning">Pendente</span>
 }
 
 function fmtDate(s: string) {
@@ -95,17 +95,17 @@ export function AdminInvites({ token: authToken }: Props) {
     <div className="flex flex-col gap-4">
       {/* Generate */}
       <section className="bg-wa-dark2 border border-wa-border rounded-xl p-4">
-        <h2 className="text-sm font-semibold text-white mb-1">Gerar link de acesso</h2>
-        <p className="text-xs text-wa-sub mb-3">O convidado usa o link para criar a própria conta com email e senha.</p>
+        <h2 className="text-footnote font-semibold text-white mb-1">Gerar link de acesso</h2>
+        <p className="text-caption text-wa-sub mb-3">O convidado usa o link para criar a própria conta com email e senha.</p>
         <div className="flex gap-2 mb-2">
           <input
             type="text" value={label} onChange={e => setLabel(e.target.value)}
             placeholder="Rótulo (ex: João da Silva)" maxLength={80}
-            className="flex-1 bg-wa-dark3 border border-wa-border rounded-lg px-3 py-2 text-base text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
+            className="flex-1 bg-wa-dark3 border border-wa-border rounded-lg px-3 py-2 text-body text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
           />
           <button
             onClick={handleGenerate} disabled={generating}
-            className="bg-wa-green text-wa-dark font-semibold text-sm px-4 py-2 rounded-lg hover:bg-wa-teal transition-colors disabled:opacity-50 flex-shrink-0"
+            className="bg-wa-green text-wa-dark font-semibold text-footnote px-4 py-2 rounded-lg hover:bg-wa-teal transition-colors disabled:opacity-50 flex-shrink-0"
           >
             {generating ? '…' : 'Gerar'}
           </button>
@@ -113,10 +113,10 @@ export function AdminInvites({ token: authToken }: Props) {
 
         {newUrl && (
           <div className="bg-wa-dark3 border border-wa-green/30 rounded-lg px-3 py-2.5 flex items-center gap-2">
-            <span className="flex-1 text-xs text-wa-green break-all font-mono">{newUrl}</span>
+            <span className="flex-1 text-caption text-wa-green break-all font-mono">{newUrl}</span>
             <button
               onClick={() => copyUrl(newUrl)}
-              className="flex-shrink-0 text-xs text-wa-sub hover:text-white transition-colors px-2 py-1 border border-wa-border rounded"
+              className="flex-shrink-0 min-h-touch text-footnote text-muted hover:text-fg active:bg-white/5 transition-colors duration-fast px-3 border border-wa-border rounded"
             >
               {copied ? '✓' : 'Copiar'}
             </button>
@@ -126,10 +126,10 @@ export function AdminInvites({ token: authToken }: Props) {
 
       {/* List */}
       <section className="bg-wa-dark2 border border-wa-border rounded-xl p-4">
-        <h2 className="text-sm font-semibold text-white mb-3">Links gerados</h2>
-        {loading && <div className="text-xs text-wa-sub py-2">Carregando…</div>}
+        <h2 className="text-footnote font-semibold text-white mb-3">Links gerados</h2>
+        {loading && <div className="text-caption text-wa-sub py-2">Carregando…</div>}
         {!loading && invites.length === 0 && (
-          <div className="text-xs text-wa-sub py-2">Nenhum link gerado ainda.</div>
+          <div className="text-caption text-wa-sub py-2">Nenhum link gerado ainda.</div>
         )}
         {!loading && invites.length > 0 && (
           <div className="flex flex-col gap-2">
@@ -140,21 +140,21 @@ export function AdminInvites({ token: authToken }: Props) {
                 <div key={inv.id} className="border border-wa-border rounded-lg px-3 py-2.5 flex items-start gap-2.5">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                      <span className="text-sm text-white truncate">{inv.label || <span className="text-wa-sub italic">sem rótulo</span>}</span>
+                      <span className="text-footnote text-white truncate">{inv.label || <span className="text-wa-sub italic">sem rótulo</span>}</span>
                       <InviteStatus invite={inv} />
                     </div>
-                    <div className="text-[11px] text-wa-sub">{fmtDate(inv.created_at)}</div>
-                    {inv.used_at && <div className="text-[11px] text-wa-sub">Usado em {fmtDate(inv.used_at)}</div>}
+                    <div className="text-caption text-wa-sub">{fmtDate(inv.created_at)}</div>
+                    {inv.used_at && <div className="text-caption text-wa-sub">Usado em {fmtDate(inv.used_at)}</div>}
                   </div>
                   <div className="flex gap-1.5 flex-shrink-0 mt-0.5">
                     {isPending && (
                       <>
                         <button
                           onClick={() => copyUrl(url)}
-                          title="Copiar link"
-                          className="p-1.5 text-wa-sub hover:text-wa-green transition-colors border border-wa-border rounded-md"
+                          aria-label="Copiar link"
+                          className="w-11 h-11 flex items-center justify-center text-muted hover:text-primary active:bg-white/10 transition-colors duration-fast border border-line rounded-control"
                         >
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4" aria-hidden="true">
                             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
                             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
                           </svg>
@@ -162,10 +162,10 @@ export function AdminInvites({ token: authToken }: Props) {
                         <button
                           onClick={() => handleRevoke(inv.token)}
                           disabled={revoking === inv.token}
-                          title="Revogar link"
-                          className="p-1.5 text-wa-sub hover:text-red-400 transition-colors border border-wa-border rounded-md disabled:opacity-50"
+                          aria-label="Revogar link"
+                          className="w-11 h-11 flex items-center justify-center text-muted hover:text-danger active:bg-white/10 transition-colors duration-fast border border-line rounded-control disabled:opacity-50"
                         >
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4" aria-hidden="true">
                             <circle cx="12" cy="12" r="10"/>
                             <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
                           </svg>
@@ -175,10 +175,10 @@ export function AdminInvites({ token: authToken }: Props) {
                     <button
                       onClick={() => handleDelete(inv.token)}
                       disabled={revoking === inv.token}
-                      title="Excluir link"
-                      className="p-1.5 text-wa-sub hover:text-red-400 transition-colors border border-wa-border rounded-md disabled:opacity-50"
+                      aria-label="Excluir link"
+                      className="w-11 h-11 flex items-center justify-center text-muted hover:text-danger active:bg-white/10 transition-colors duration-fast border border-line rounded-control disabled:opacity-50"
                     >
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4" aria-hidden="true">
                         <polyline points="3 6 5 6 21 6"/>
                         <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
                       </svg>

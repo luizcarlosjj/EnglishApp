@@ -41,18 +41,18 @@ export default async function StudyDetailPage({ params }: { params: Promise<{ sl
   return (
     <div className="flex flex-col h-full bg-wa-dark">
       {/* Header */}
-      <div className="bg-wa-dark2 border-b border-wa-border px-4 py-3.5 flex items-center gap-3 flex-shrink-0">
-        <Link href="/study" className="text-wa-sub hover:text-white transition-colors p-1 -ml-1">
+      <div className="bg-wa-dark2 border-b border-wa-border content-gutter py-3.5 flex items-center gap-3 flex-shrink-0">
+        <Link href="/study" aria-label="Voltar para Estudar" className="w-11 h-11 -ml-3 flex items-center justify-center rounded-full text-muted hover:text-fg active:bg-white/10 transition-colors duration-fast">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
             <path d="M19 12H5M12 5l-7 7 7 7"/>
           </svg>
         </Link>
-        <span className="text-xl">{file.emoji}</span>
-        <h1 className="font-bold text-base text-white flex-1 leading-tight">{file.title}</h1>
+        <span className="text-title">{file.emoji}</span>
+        <h1 className="font-bold text-body text-white flex-1 leading-tight">{file.title}</h1>
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto px-4 py-5">
+      <div className="flex-1 scroll-area py-5 content-gutter">
         <MarkdownContent content={file.content} />
       </div>
     </div>

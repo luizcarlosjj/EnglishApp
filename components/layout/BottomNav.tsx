@@ -62,7 +62,7 @@ export function BottomNav({ active: activeKey }: { active: NavTab }) {
   const router = useRouter()
 
   return (
-    <nav aria-label="Navegação principal" className="bg-surface border-t border-line flex flex-shrink-0 pb-safe z-nav">
+    <nav aria-label="Navegação principal" className="bg-surface border-t border-line flex flex-shrink-0 pb-safe z-nav content-gutter-0">
       {TABS.map(tab => {
         const active = tab.key === activeKey
         return (

@@ -10,15 +10,15 @@ import { BottomNav } from '@/components/layout/BottomNav'
 import { SessionDetailModal } from '@/components/progress/SessionDetailModal'
 
 function scoreColor(score: number) {
-  if (score >= 75) return 'text-green-400'
-  if (score >= 50) return 'text-yellow-400'
-  return 'text-red-400'
+  if (score >= 75) return 'text-success'
+  if (score >= 50) return 'text-warning'
+  return 'text-danger'
 }
 
 function scoreBg(score: number) {
-  if (score >= 75) return 'bg-green-950 border-green-800'
-  if (score >= 50) return 'bg-yellow-950 border-yellow-800'
-  return 'bg-red-950 border-red-800'
+  if (score >= 75) return 'bg-success/15 border-success/40'
+  if (score >= 50) return 'bg-warning/15 border-warning/40'
+  return 'bg-danger/15 border-danger/40'
 }
 
 function fmtDuration(secs: number) {
@@ -84,17 +84,17 @@ export default function ProgressPage() {
         {/* grid */}
         {gridLines.map(g => (
           <g key={g.label}>
-            <line x1={PAD} y1={g.y} x2={W - PAD} y2={g.y} stroke="#21262D" strokeWidth="1"/>
-            <text x={W - 2} y={g.y + 4} textAnchor="end" fill="#7D8590" fontSize="9">{g.label}</text>
+            <line x1={PAD} y1={g.y} x2={W - PAD} y2={g.y} className="stroke-surface-elevated" strokeWidth="1"/>
+            <text x={W - 2} y={g.y + 4} textAnchor="end" className="fill-muted" fontSize="9">{g.label}</text>
           </g>
         ))}
         {/* area */}
-        <polygon points={areaPath} fill="#2DD4BF" fillOpacity="0.07"/>
+        <polygon points={areaPath} className="fill-primary" fillOpacity="0.07"/>
         {/* line */}
-        <polyline points={pts} fill="none" stroke="#2DD4BF" strokeWidth="2" strokeLinejoin="round"/>
+        <polyline points={pts} fill="none" className="stroke-primary" strokeWidth="2" strokeLinejoin="round"/>
         {/* dots */}
         {chartPts.map((v, i) => (
-          <circle key={i} cx={PAD + i * step} cy={y(v)} r="3.5" fill="#2DD4BF" stroke="#161B22" strokeWidth="1.5"/>
+          <circle key={i} cx={PAD + i * step} cy={y(v)} r="3.5" className="fill-primary stroke-surface" strokeWidth="1.5"/>
         ))}
       </>
     )
@@ -103,21 +103,21 @@ export default function ProgressPage() {
   return (
     <div className="flex flex-col h-full bg-wa-dark">
       {/* Header */}
-      <div className="bg-wa-dark2 border-b border-wa-border px-5 py-4 flex-shrink-0">
-        <h1 className="text-xl font-bold">Meu Progresso</h1>
+      <div className="bg-wa-dark2 border-b border-wa-border content-gutter py-4 flex-shrink-0">
+        <h1 className="text-title font-bold">Meu Progresso</h1>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 scroll-area content-gutter-0">
         {fetching && (
-          <div className="flex items-center justify-center py-20 text-wa-sub text-sm">Carregando…</div>
+          <div className="flex items-center justify-center py-20 text-wa-sub text-footnote">Carregando…</div>
         )}
         {fetchError && !fetching && (
-          <div className="text-center text-red-400 py-20 text-sm">{fetchError}</div>
+          <div className="text-center text-danger py-20 text-footnote">{fetchError}</div>
         )}
         {!fetching && !fetchError && sessions.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 text-wa-sub text-center px-8">
             <div className="text-5xl mb-4">📭</div>
-            <p className="text-sm leading-relaxed">Nenhuma conversa concluída ainda.<br/>Complete um cenário para ver seu progresso aqui.</p>
+            <p className="text-footnote leading-relaxed">Nenhuma conversa concluída ainda.<br/>Complete um cenário para ver seu progresso aqui.</p>
           </div>
         )}
 
@@ -138,13 +138,13 @@ export default function ProgressPage() {
             {chartPts.length >= 2 && (
               <div className="bg-wa-dark2 border border-wa-border rounded-xl p-4">
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-semibold text-white">Evolução das notas</h3>
-                  <span className="text-xs text-wa-sub">{chartPts.length} sessões</span>
+                  <h3 className="text-footnote font-semibold text-white">Evolução das notas</h3>
+                  <span className="text-caption text-wa-sub">{chartPts.length} sessões</span>
                 </div>
                 <svg width="100%" height="90" viewBox="0 0 400 90" preserveAspectRatio="none">
                   {buildChart()}
                 </svg>
-                <div className="flex justify-between mt-2 text-[10px] text-wa-sub">
+                <div className="flex justify-between mt-2 text-caption text-wa-sub">
                   <span>mais antigo</span>
                   <span>mais recente</span>
                 </div>
@@ -153,7 +153,7 @@ export default function ProgressPage() {
 
             {/* History */}
             <div>
-              <h3 className="text-sm font-semibold text-white mb-2.5">Histórico</h3>
+              <h3 className="text-footnote font-semibold text-white mb-2.5">Histórico</h3>
               <div className="flex flex-col gap-2">
                 {sessions.map(s => {
                   const sc = findScenario(s.scenario_code)
@@ -165,22 +165,22 @@ export default function ProgressPage() {
                   return (
                     <div key={s.id} onClick={() => setSelected(s)} className="bg-wa-dark2 border border-wa-border hover:border-wa-green/40 rounded-xl p-3.5 flex gap-3 items-start cursor-pointer transition-colors">
                       {/* Emoji */}
-                      <div className="text-2xl leading-none flex-shrink-0 mt-0.5">
+                      <div className="text-headline leading-none flex-shrink-0 mt-0.5">
                         {sc?.emoji || '💬'}
                       </div>
 
                       {/* Info */}
                       <div className="flex-1 min-w-0">
-                        <div className="font-semibold text-sm text-white leading-snug">
+                        <div className="font-semibold text-footnote text-white leading-snug">
                           {sc?.title_pt || s.scenario_code}
                         </div>
-                        <div className="text-wa-sub text-[11px] italic mb-1.5">{sc?.title}</div>
-                        <div className="flex items-center gap-2 flex-wrap text-[11px] text-wa-sub">
+                        <div className="text-wa-sub text-caption italic mb-1.5">{sc?.title}</div>
+                        <div className="flex items-center gap-2 flex-wrap text-caption text-wa-sub">
                           <span>{date}</span>
                           {dur && <><span>·</span><span>{dur}</span></>}
                           {objective !== undefined && (
                             <><span>·</span>
-                            <span className={objective ? 'text-green-400' : 'text-yellow-500'}>
+                            <span className={objective ? 'text-success' : 'text-warning'}>
                               {objective ? '🎯 objetivo' : '😅 incompleto'}
                             </span></>
                           )}
@@ -191,8 +191,8 @@ export default function ProgressPage() {
                       <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
                         {score != null && (
                           <div className={`w-11 h-11 rounded-xl border flex flex-col items-center justify-center ${scoreBg(score)}`}>
-                            <span className={`text-base font-bold leading-none ${scoreColor(score)}`}>{score}</span>
-                            <span className={`text-[9px] leading-none mt-0.5 ${scoreColor(score)} opacity-70`}>/100</span>
+                            <span className={`text-body font-bold leading-none ${scoreColor(score)}`}>{score}</span>
+                            <span className={`text-caption leading-none mt-0.5 ${scoreColor(score)} opacity-70`}>/100</span>
                           </div>
                         )}
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 text-wa-sub">
@@ -224,10 +224,10 @@ function StatCard({
 }) {
   return (
     <div className="bg-wa-dark2 border border-wa-border rounded-xl p-3.5">
-      <div className="text-xs text-wa-sub mb-1">{label}</div>
+      <div className="text-caption text-wa-sub mb-1">{label}</div>
       <div className="flex items-baseline gap-1">
-        <span className={`text-2xl font-bold ${valueClass}`}>{value}</span>
-        {sub && <span className="text-xs text-wa-sub">{sub}</span>}
+        <span className={`text-headline font-bold ${valueClass}`}>{value}</span>
+        {sub && <span className="text-caption text-wa-sub">{sub}</span>}
       </div>
     </div>
   )

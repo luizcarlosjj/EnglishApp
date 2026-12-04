@@ -29,28 +29,28 @@ export default function LoginPage() {
     <div className="flex flex-col items-center justify-center h-full gap-6 px-8 bg-wa-dark">
       <div className="w-24 h-24 bg-wa-green rounded-full flex items-center justify-center text-5xl">💬</div>
       <div className="text-center">
-        <h1 className="text-2xl font-bold text-white">Simulador de Inglês</h1>
-        <p className="text-wa-sub mt-1 text-sm max-w-xs">Entre para praticar inglês em conversas reais.</p>
+        <h1 className="text-headline font-bold text-white">Simulador de Inglês</h1>
+        <p className="text-wa-sub mt-1 text-footnote max-w-xs">Entre para praticar inglês em conversas reais.</p>
       </div>
       <form onSubmit={handleSubmit} className="flex flex-col gap-3 w-full max-w-xs">
         <input
           type="email" value={email} onChange={e => setEmail(e.target.value)}
           placeholder="Email" autoComplete="email"
-          className="bg-wa-dark2 border border-[#444] rounded-xl px-4 py-3.5 text-white placeholder-wa-sub text-base outline-none focus:border-wa-teal transition-colors"
+          className="bg-wa-dark2 border border-line rounded-xl px-4 py-3.5 text-white placeholder-wa-sub text-body outline-none focus:border-wa-teal transition-colors"
         />
         <input
           type="password" value={password} onChange={e => setPassword(e.target.value)}
           placeholder="Senha" autoComplete="current-password"
-          className="bg-wa-dark2 border border-[#444] rounded-xl px-4 py-3.5 text-white placeholder-wa-sub text-base outline-none focus:border-wa-teal transition-colors"
+          className="bg-wa-dark2 border border-line rounded-xl px-4 py-3.5 text-white placeholder-wa-sub text-body outline-none focus:border-wa-teal transition-colors"
         />
         <button
           type="submit" disabled={submitting}
-          className="bg-wa-green text-white py-3.5 rounded-3xl font-semibold text-base hover:bg-wa-teal transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="bg-wa-green text-white py-3.5 rounded-3xl font-semibold text-body hover:bg-wa-teal transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {submitting ? 'Entrando…' : 'Entrar →'}
         </button>
       </form>
-      {error && <p className="text-red-400 text-sm text-center">{error}</p>}
+      {error && <p className="text-danger text-footnote text-center">{error}</p>}
     </div>
   )
 }
