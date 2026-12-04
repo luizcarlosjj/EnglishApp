@@ -32,7 +32,23 @@ RULES — follow exactly:
 7. Language errors that a real person would not understand → react as a real person would ("sorry, what do you mean?")`
 }
 
-export function buildEvaluatorPrompt(s: Scenario, transcript: string, helpCount: number, engagementLog: EngagementEntry[]): string {
+export function buildEvaluatorPrompt(
+  s: Scenario,
+  transcript: string,
+  helpCount: number,
+  engagementLog: EngagementEntry[],
+  feedbackLang: 'pt' | 'en' = 'pt'
+): string {
+  const en = feedbackLang === 'en'
+  const resumoSpec = en
+    ? '2 sentences in English summarising performance. Explain specific points in simple English (no Portuguese).'
+    : '2 sentences in English summarising performance. Add Portuguese explanations in parentheses for specific points.'
+  const explicacaoSpec = en ? 'short explanation in simple English' : 'short Portuguese explanation'
+  const fortesSpec = en ? '2-3 strengths in English' : '2-3 strengths in Portuguese'
+  const melhoriasSpec = en ? '2-3 improvements in English' : '2-3 improvements in Portuguese'
+  const langNote = en
+    ? 'Write ALL feedback and explanations (resumo, explicacao, pontos_fortes, melhorias) in clear, simple English — do NOT use Portuguese. Keep the JSON keys exactly as shown.'
+    : 'Feedback/explanations in Portuguese.'
   return `You are an English language teacher evaluating a student's WhatsApp conversation practice.
 
 SCENARIO: ${s.title} (${s.cefr}, ${s.level})
@@ -53,14 +69,14 @@ Return ONLY valid JSON (no markdown, no extra text):
   "nivel_estimado": "A2|B1|B2|C1|C2",
   "nota_geral": 0-100,
   "notas": {"gramatica":1-5,"vocabulario":1-5,"naturalidade":1-5,"clareza":1-5,"tom_adequado":1-5},
-  "resumo": "2 sentences in English summarising performance. Add Portuguese explanations in parentheses for specific points.",
-  "correcoes": [{"original":"...","corrigido":"...","explicacao":"short Portuguese explanation","tipo":"gramática|vocabulário|naturalidade|tom"}],
+  "resumo": "${resumoSpec}",
+  "correcoes": [{"original":"...","corrigido":"...","explicacao":"${explicacaoSpec}","tipo":"gramática|vocabulário|naturalidade|tom"}],
   "jeito_mais_natural": [{"original":"...","nativo_diria":"..."}],
   "vocab_usado": ["words from target vocab actually used"],
   "vocab_sugerido": ["target vocab words the student could have used"],
-  "pontos_fortes": ["2-3 strengths in Portuguese"],
-  "melhorias": ["2-3 improvements in Portuguese"],
+  "pontos_fortes": ["${fortesSpec}"],
+  "melhorias": ["${melhoriasSpec}"],
   "conversa_ideal": "How a fluent ${s.cefr} speaker would conduct this — only the student's messages, separated by |||"
 }
-Max 8 corrections. Prioritise errors that hurt communication or repeat. Feedback/explanations in Portuguese.`
+Max 8 corrections. Prioritise errors that hurt communication or repeat. ${langNote}`
 }

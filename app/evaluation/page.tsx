@@ -1,24 +1,55 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/auth-context'
-import { useChatStore } from '@/hooks/useChat'
+import { useChatStore, useChatHydrated } from '@/hooks/useChat'
 import { buildEvaluatorPrompt } from '@/lib/prompts'
 import { callAPI, saveSession } from '@/lib/api'
 import { SCORE_LABELS } from '@/lib/utils'
+import { getFeedbackLang } from '@/lib/preferences'
 import type { Evaluation } from '@/lib/types'
 
 export default function EvaluationPage() {
   const router = useRouter()
-  const { token } = useAuth()
-  const { scenario, messages, helpCount, engagementLog, startTime, reset } = useChatStore()
+  const { user, loading: authLoading, token } = useAuth()
+  const hydrated = useChatHydrated()
+  const { scenario, messages, helpCount, engagementLog, evaluation, setEvaluation, markSessionSaved, reset } = useChatStore()
 
-  const [evaluation, setEvaluation] = useState<Evaluation | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const startedRef = useRef(false)   // guards StrictMode double mount-effect
+  const runningRef = useRef(false)   // guards concurrent evaluator calls
+  const savedRef = useRef(false)     // guards saving the session more than once
+  const leftRef = useRef(false)      // user navigated away; ignore late results
+  const savePromiseRef = useRef<Promise<void> | null>(null)
+
+  // Saves the current conversation exactly once (also guarded by the persisted sessionSaved flag)
+  function persistSession(ev: Evaluation | null): Promise<void> {
+    const st = useChatStore.getState()
+    if (!token || !st.scenario || st.sessionSaved) return Promise.resolve()
+    if (savedRef.current) return savePromiseRef.current ?? Promise.resolve()
+    savedRef.current = true
+    const duration = st.startTime ? Math.round((Date.now() - st.startTime) / 1000) : 0
+    const payload = {
+      scenario_code: st.scenario.code,
+      transcript: st.messages,
+      evaluation: ev,
+      engagement_log: st.engagementLog,
+      help_count: st.helpCount,
+      duration_seconds: duration,
+    }
+    const p = saveSession(payload, token).then(ok => {
+      savePromiseRef.current = null
+      if (!ok) { savedRef.current = false; return } // allow a retry (e.g. on leave)
+      if (!leftRef.current) markSessionSaved()
+    })
+    savePromiseRef.current = p
+    return p
+  }
 
   async function runEvaluation() {
-    if (!scenario || !token) return
+    if (!scenario || !token || runningRef.current) return
+    runningRef.current = true
     setLoading(true)
     setError('')
 
@@ -26,48 +57,63 @@ export default function EvaluationPage() {
       `${m.role === 'user' ? 'STUDENT' : scenario.persona.name}: ${m.content}`
     ).join('\n')
 
-    const prompt = buildEvaluatorPrompt(scenario, transcript, helpCount, engagementLog)
+    const prompt = buildEvaluatorPrompt(scenario, transcript, helpCount, engagementLog, getFeedbackLang())
 
     try {
       const data = await callAPI('evaluator', [{ role: 'user', content: prompt }], token)
+      if (leftRef.current) return
       const raw = data.content.replace(/```json?/g, '').replace(/```/g, '').trim()
       const ev: Evaluation = JSON.parse(raw)
       setEvaluation(ev)
-      const duration = startTime ? Math.round((Date.now() - startTime) / 1000) : 0
-      await saveSession({
-        scenario_code: scenario.code,
-        transcript: messages,
-        evaluation: ev,
-        engagement_log: engagementLog,
-        help_count: helpCount,
-        duration_seconds: duration,
-      }, token)
+      persistSession(ev)
     } catch (e: unknown) {
+      if (leftRef.current) return
       const err = e as Error
       setError(err.message || 'Erro ao gerar avaliação.')
+    } finally {
+      runningRef.current = false
+      if (!leftRef.current) setLoading(false)
     }
-    setLoading(false)
   }
 
   useEffect(() => {
+    if (!hydrated || authLoading) return
+    if (!user) { router.replace('/login'); return }
     if (!scenario) { router.replace('/scenarios'); return }
     const userMessages = messages.filter(m => m.role === 'user')
     if (userMessages.length === 0) { router.replace('/chat'); return }
+    if (!token || startedRef.current) return
+    startedRef.current = true
+    const existing = useChatStore.getState().evaluation
+    if (existing) {
+      // Restored after a refresh — don't re-evaluate; save only if a previous save failed
+      setLoading(false)
+      persistSession(existing)
+      return
+    }
     runEvaluation()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [hydrated, authLoading, user, scenario, token])
+
+  // Leaving without a saved session (e.g. evaluation failed) still saves the transcript
+  async function leave(path: string) {
+    if (leftRef.current) return
+    leftRef.current = true
+    // Wait for the save so /progress already lists this session
+    await persistSession(useChatStore.getState().evaluation)
+    reset()
+    router.push(path)
+  }
 
   function handleReset() {
-    reset()
-    router.push('/scenarios')
+    leave('/scenarios')
   }
 
   function handleProgress() {
-    reset()
-    router.push('/progress')
+    leave('/progress')
   }
 
-  if (!scenario) return null
+  if (!hydrated || !scenario || !user) return null
 
   return (
     <div className="flex flex-col h-full bg-wa-dark">

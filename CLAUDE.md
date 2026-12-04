@@ -4,14 +4,30 @@
 A WhatsApp-style English conversation simulator. An AI plays the other person; the user replies; a second AI evaluates the English at the end.
 
 ## Tech stack
-- **Front-end:** `public/index.html` — single file, pure HTML/CSS/JS, no framework, no build
-- **Back-end:** Vercel serverless functions in `api/`
+- **Front-end:** Next.js 15 (App Router) + React 19 + TypeScript, Tailwind CSS + shadcn/ui (Radix), Zustand for chat state
+- **Back-end:** Next.js route handlers in `app/api/` (serverless on Vercel)
 - **AI:** OpenAI — `gpt-4o-mini` for persona/helper, `gpt-4o` for evaluator
-- **Auth + DB:** Supabase (Google OAuth + sessions table with RLS)
-- **Local dev:** `node server.js` (Express, wraps the same API handlers)
+- **Auth + DB:** Supabase (email+password; tables `sessions` and `invites`, RLS on both)
+- **Voice:** Web Speech API in the browser (mic dictation + TTS) — `hooks/useVoice.ts`. No server cost.
+- **Local dev:** `npm run dev` (Next.js dev server on http://localhost:3000)
 
 ## Auth
-Supabase email+password (`signInWithPassword`). Sem Google OAuth. O usuário cria sua conta pelo dashboard do Supabase (Authentication → Users → Add user) e faz login com email+senha diretamente no app. JWT gerado pelo Supabase é validado em cada chamada de API via `supabase.auth.getUser(token)` usando a service_role key no servidor.
+Supabase email+password (`signInWithPassword`). Sem Google OAuth. Contas são criadas de três formas:
+1. Dashboard do Supabase (Authentication → Users → Add user)
+2. Admin cria direto pela aba Admin em `/profile` (`POST /api/admin/create-user`)
+3. Convidado se registra por um link de convite `/invite/[token]`
+
+O client lê `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` diretamente (não existe mais `/api/config`). Toda chamada de API envia o JWT do Supabase como `Authorization: Bearer <token>`; o servidor valida com `supabase.auth.getUser(token)` usando a service_role key (`requireAuth` em `lib/supabase/server.ts`).
+
+### Admin e convites
+- Admin = usuário com `app_metadata.is_admin = true`. Para definir, no SQL Editor:
+  ```sql
+  UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data || '{"is_admin": true}' WHERE email = '...';
+  ```
+- Admins veem a aba Admin em `/profile` (`components/profile/AdminInvites.tsx`): criar usuários e gerar/revogar links de convite.
+- Rotas admin (protegidas por `requireAdmin`): `POST /api/admin/create-user`, `GET/POST /api/admin/invites`, `PATCH /api/admin/invites/[token]` (revogar).
+- Rotas públicas de convite: `GET /api/invite/[token]` (valida), `POST /api/invite/register` (cria conta). O registro reivindica o convite de forma atômica (update condicional `used_by IS NULL AND used_at IS NULL AND revoked = false`).
+- Tabela `invites` só é acessada pelo service role (RLS ligado, sem policies).
 
 ## User context
 - Learning goal: job interview practice (tech/software area)
@@ -33,88 +49,81 @@ Supabase email+password (`signInWithPassword`). Sem Google OAuth. O usuário cri
 | DAY_03 | day | challenging | Sports Debate with a Friend |
 | SOC_01 | social | intermediate | Catching Up with a Friend Abroad |
 
-To add new scenarios: add an object to the `SCENARIOS` array in `public/index.html`. Also save a doc in `docs/scenarios/<CODE>.md`.
+To add new scenarios: add an object to the `SCENARIOS` array in `lib/scenarios.ts`. Also save a doc in `docs/scenarios/<CODE>.md` — the Study tab (`/study`) lists every entry in `SCENARIOS` and renders that markdown as the scenario guide at `/study/<CODE>`.
 
 ## Knowledge base
 User materials go in `knowledge/`. When adding scenarios based on new material, read all files in `knowledge/` first and base vocabulary, topics, and context on that content. Do NOT change existing scenarios; add new ones.
+
+The Study tab renders `knowledge/*.md` too, but the topic list is hardcoded: a new knowledge file only shows up after adding it to `KNOWLEDGE_TOPICS` in `app/study/page.tsx` and `KNOWLEDGE_SLUGS` in `app/study/[slug]/page.tsx`.
+
+---
+
+## Project layout (key files)
+- `app/` — pages: `login`, `scenarios`, `chat`, `evaluation`, `progress`, `study` (+ `[slug]`), `profile`, `invite/[token]`
+- `app/api/` — `chat`, `sessions`, `admin/create-user`, `admin/invites` (+ `[token]`), `invite/[token]`, `invite/register`
+- `hooks/useChat.ts` — Zustand store with the whole chat state (persisted in `sessionStorage`, survives refresh)
+- `hooks/useVoice.ts` — Web Speech dictation + TTS; `hooks/useFavorites.ts` — favorite scenarios
+- `lib/scenarios.ts`, `lib/prompts.ts` (persona/evaluator prompts), `lib/api.ts` (client fetch helpers), `lib/preferences.ts` (profile prefs), `lib/types.ts`, `lib/utils.ts`
+- `lib/supabase/client.ts` (browser) / `lib/supabase/server.ts` (`requireAuth`, `requireAdmin`, `getAdminClient`)
+- `contexts/auth-context.tsx` — `AuthProvider` + `useAuth`
+- `supabase/schema.sql` — full DB schema
 
 ---
 
 ## First-time setup
 
-### 1. OpenAI API key
-- Get from: https://platform.openai.com/api-keys
-- Add to `.env`: `OPENAI_API_KEY=sk-...`
-
-### 2. Supabase project
-1. Use um dos seus projetos existentes em supabase.com
-2. Vá em **Settings → API** → copie `URL`, `anon key` e `service_role key` → já estão no `.env`
-3. Crie sua conta de usuário: **Authentication → Users → Add user** → informe seu email e senha
-4. No **SQL Editor**, rode:
-
-```sql
-CREATE TABLE sessions (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  user_id UUID REFERENCES auth.users NOT NULL,
-  scenario_code TEXT NOT NULL,
-  transcript JSONB NOT NULL DEFAULT '[]',
-  evaluation JSONB,
-  engagement_log JSONB DEFAULT '[]',
-  help_count INTEGER DEFAULT 0,
-  duration_seconds INTEGER DEFAULT 0,
-  created_at TIMESTAMPTZ DEFAULT now()
-);
-
-ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Users read own sessions"
-  ON sessions FOR SELECT USING (auth.uid() = user_id);
-
-CREATE POLICY "Users insert own sessions"
-  ON sessions FOR INSERT WITH CHECK (auth.uid() = user_id);
+### 1. Env vars
 ```
+cp .env.example .env
+```
+- `OPENAI_API_KEY` — https://platform.openai.com/api-keys
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` — Supabase → **Settings → API**
+
+### 2. Supabase
+1. Use um dos seus projetos existentes em supabase.com
+2. No **SQL Editor**, rode `supabase/schema.sql` (cria `sessions` e `invites`, RLS, policies e índice; idempotente)
+3. Crie sua conta: **Authentication → Users → Add user** (email + senha)
+4. (Opcional) Torne-se admin com o `UPDATE auth.users ...` acima
 
 ### 3. Local development
 ```
-cp .env.example .env
-# fill in the values
 npm install
-node server.js
+npm run dev
 # open http://localhost:3000
 ```
-Or just double-click `start.bat`.
 
 ### 4. Deploy to Vercel
+Set the 4 env vars in Vercel (**Settings → Environment Variables**) and redeploy, or via CLI:
 ```
 npm install -g vercel
 vercel login
-vercel
-# follow prompts; set env vars in Vercel dashboard or via:
-vercel env add OPENAI_API_KEY
-vercel env add SUPABASE_URL
-vercel env add SUPABASE_ANON_KEY
-vercel env add SUPABASE_SERVICE_ROLE_KEY
 vercel --prod
 ```
-In Supabase → Auth → URL Configuration, add your Vercel URL as a redirect URL.
+In Supabase → Auth → URL Configuration, add your Vercel URL.
 
 ---
 
 ## Architecture notes
-- All env vars are server-side only (`OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`). Never in the HTML.
-- `SUPABASE_URL` and `SUPABASE_ANON_KEY` are returned to the client via `/api/config` (these are safe to expose — that is their intended use).
-- The client authenticates with Supabase directly (Google OAuth). Every API call sends the Supabase JWT as `Authorization: Bearer <token>`. The server validates it with `supabase.auth.getUser(token)` using the service role key.
-- Sessions are saved to Supabase via the server (service role bypasses RLS). The user can only read their own sessions (RLS policy).
-- Consecutive messages with the same role are merged before sending to OpenAI (API requirement).
+- Secrets (`OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) are server-side only. Only the `NEXT_PUBLIC_*` Supabase URL/anon key reach the browser (safe by design).
+- `POST /api/chat` takes `{ tier, messages }`. Tiers: `persona` (gpt-4o-mini), `helper` (gpt-4o-mini, "How do I say…?" — PT in, 3 EN options out), `evaluator` (gpt-4o). Validates tier allowlist, message count (max 30) and content length (max 6000 chars); in-memory per-user rate limit (30 req/min, per instance).
+- Consecutive messages with the same role are merged before sending to OpenAI (`mergeConsecutiveRoles` in `lib/utils.ts`).
+- Persona protocol (`lib/prompts.ts` ↔ `hooks/useChat.ts`): every reply ends with `[FLOW:good|ok|bad]`; `[END]` closes the conversation; `|||` splits a reply into multiple WhatsApp bubbles.
+- Engagement starts at 70 (0–100): good +5, ok −2, bad −15. It feeds back into the persona prompt and is logged in `engagement_log`.
+- Sessions are saved via `POST /api/sessions` (server, service role; whitelisted fields). They are saved even if the evaluation fails (`evaluation` = null). Users read only their own sessions (RLS).
+- Profile preferences (feedback language pt/en, notification sound) live in `lib/preferences.ts` and are applied to the evaluator prompt / chat sounds.
 
 ## Build order (original spec)
 - [x] (a) WhatsApp page + persona + scenarios
 - [x] (b) Evaluation
 - [x] (c) History/Progress
 - [x] (d) Help button ("How do I say…?")
-- [ ] (e) Deploy — run `vercel --prod` when ready
+- [ ] (e) Deploy — run `vercel --prod` when ready (status not tracked here)
+
+## Extra features built
+- [x] Voice mode via Web Speech API (mic dictation + TTS)
+- [x] Study tab (knowledge materials + per-scenario guides)
+- [x] Profile with preferences; Admin tab with user creation + invite links
 
 ## Optional features (not yet built)
-- Voice mode (OpenAI Realtime API via WebRTC)
-- Voice messages in chat (TTS + STT)
+- Voice via OpenAI Realtime API (WebRTC) / server-side TTS + STT
 - Scenario editor UI (create/edit without touching code)

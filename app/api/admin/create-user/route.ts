@@ -1,16 +1,10 @@
 import { NextResponse } from 'next/server'
-import { requireAuth } from '@/lib/supabase/server'
-import { createClient } from '@supabase/supabase-js'
+import { requireAdmin, getAdminClient } from '@/lib/supabase/server'
 
 export async function POST(request: Request) {
-  // Authenticate the requesting user
-  const { user, error: authError } = await requireAuth(request)
+  // app_metadata.is_admin can only be set via the service role key — users cannot forge it
+  const { user, error: authError } = await requireAdmin(request)
   if (!user) return authError!
-
-  // app_metadata can only be set via the service role key — users cannot forge it
-  if (!user.app_metadata?.is_admin) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-  }
 
   const body = await request.json().catch(() => null)
   if (!body?.email || !body?.password) {
@@ -28,10 +22,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Senha precisa ter pelo menos 8 caracteres.' }, { status: 400 })
   }
 
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
+  const supabase = getAdminClient()
 
   const { data, error } = await supabase.auth.admin.createUser({
     email,

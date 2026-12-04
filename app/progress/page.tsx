@@ -52,7 +52,9 @@ export default function ProgressPage() {
     }
   }, [user, loading, token, router])
 
-  const scores = sessions.map(s => s.evaluation?.nota_geral ?? 0).filter(Boolean)
+  const scores = sessions
+    .map(s => s.evaluation?.nota_geral)
+    .filter((n): n is number => typeof n === 'number')
   const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0
   const best = scores.length ? Math.max(...scores) : 0
   const totalSecs = sessions.reduce((a, s) => a + (s.duration_seconds || 0), 0)

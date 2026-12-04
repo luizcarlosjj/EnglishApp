@@ -4,11 +4,9 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/auth-context'
 import { BottomNav } from '@/components/layout/BottomNav'
 import { AdminInvites } from '@/components/profile/AdminInvites'
+import { getFeedbackLang, setFeedbackLang as saveFeedbackLang, getSoundEnabled, setSoundEnabled as saveSoundEnabled } from '@/lib/preferences'
 
 type Tab = 'account' | 'preferences' | 'admin'
-
-const FEEDBACK_LANG_KEY = 'eng_feedback_lang'
-const SOUND_KEY = 'eng_sound_enabled'
 
 export default function ProfilePage() {
   const { user, loading, token, signOut, changePassword, updateDisplayName } = useAuth()
@@ -39,10 +37,8 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!loading && !user) { router.replace('/login'); return }
     if (user) setDisplayName((user.user_metadata?.display_name as string) || '')
-    try {
-      if (localStorage.getItem(FEEDBACK_LANG_KEY) === 'en') setFeedbackLang('en')
-      if (localStorage.getItem(SOUND_KEY) === '1') setSoundEnabled(true)
-    } catch {}
+    setFeedbackLang(getFeedbackLang())
+    setSoundEnabled(getSoundEnabled())
   }, [user, loading, router])
 
   async function handleSaveName() {
@@ -193,7 +189,7 @@ export default function ProfilePage() {
               <p className="text-xs text-wa-sub mb-3">Como as correções aparecem na avaliação.</p>
               <div className="flex gap-2">
                 {(['pt', 'en'] as const).map(lang => (
-                  <button key={lang} onClick={() => { setFeedbackLang(lang); try { localStorage.setItem(FEEDBACK_LANG_KEY, lang) } catch {} }}
+                  <button key={lang} onClick={() => { setFeedbackLang(lang); saveFeedbackLang(lang) }}
                     className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors border ${
                       feedbackLang === lang ? 'bg-wa-green/10 border-wa-green text-wa-green' : 'bg-wa-dark3 border-wa-border text-wa-sub hover:text-white'
                     }`}>
@@ -209,7 +205,7 @@ export default function ProfilePage() {
                   <h2 className="text-sm font-semibold text-white">Sons de notificação</h2>
                   <p className="text-xs text-wa-sub mt-0.5">Efeito sonoro ao receber mensagem</p>
                 </div>
-                <button onClick={() => { const n = !soundEnabled; setSoundEnabled(n); try { localStorage.setItem(SOUND_KEY, n ? '1' : '0') } catch {} }}
+                <button onClick={() => { const n = !soundEnabled; setSoundEnabled(n); saveSoundEnabled(n) }}
                   className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 ${soundEnabled ? 'bg-wa-green' : 'bg-wa-dark3 border border-wa-border'}`}>
                   <span className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${soundEnabled ? 'translate-x-5' : 'translate-x-0.5'}`} />
                 </button>

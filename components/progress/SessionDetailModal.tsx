@@ -1,21 +1,7 @@
 'use client'
 import type { Session } from '@/lib/types'
 import { SCENARIOS } from '@/lib/scenarios'
-import { formatDate } from '@/lib/utils'
-
-const SCORE_LABELS: Record<string, string> = {
-  gramatica: 'Gramática',
-  vocabulario: 'Vocabulário',
-  naturalidade: 'Naturalidade',
-  clareza: 'Clareza',
-  tom_adequado: 'Tom adequado',
-}
-
-function scoreColor(n: number) {
-  if (n >= 75) return 'bg-green-500'
-  if (n >= 50) return 'bg-yellow-500'
-  return 'bg-red-500'
-}
+import { formatDate, SCORE_LABELS } from '@/lib/utils'
 
 function scoreText(n: number) {
   if (n >= 75) return 'text-green-400'
@@ -23,14 +9,28 @@ function scoreText(n: number) {
   return 'text-red-400'
 }
 
-function ScoreBar({ label, value }: { label: string; value: number }) {
+// Sub-scores (ev.notas) are on a 1-5 scale
+function subScoreColor(n: number) {
+  if (n >= 4) return 'bg-green-500'
+  if (n >= 3) return 'bg-yellow-500'
+  return 'bg-red-500'
+}
+
+function subScoreText(n: number) {
+  if (n >= 4) return 'text-green-400'
+  if (n >= 3) return 'text-yellow-400'
+  return 'text-red-400'
+}
+
+function ScoreBar({ label, value, max = 5 }: { label: string; value: number; max?: number }) {
+  const pct = Math.max(0, Math.min(100, (value / max) * 100))
   return (
     <div className="flex items-center gap-2">
       <span className="text-xs text-wa-sub w-28 flex-shrink-0">{label}</span>
       <div className="flex-1 h-1.5 bg-wa-dark3 rounded-full overflow-hidden">
-        <div className={`h-full rounded-full ${scoreColor(value)}`} style={{ width: `${value}%` }} />
+        <div className={`h-full rounded-full ${subScoreColor(value)}`} style={{ width: `${pct}%` }} />
       </div>
-      <span className={`text-xs font-semibold w-7 text-right ${scoreText(value)}`}>{value}</span>
+      <span className={`text-xs font-semibold w-8 text-right ${subScoreText(value)}`}>{value}/{max}</span>
     </div>
   )
 }

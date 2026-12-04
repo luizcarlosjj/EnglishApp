@@ -16,6 +16,12 @@ const RATE_WINDOW_MS = 60_000
 
 function checkRateLimit(userId: string): boolean {
   const now = Date.now()
+  // Prune expired entries to avoid memory leaks
+  if (rateLimitMap.size > 500) {
+    for (const [key, val] of rateLimitMap) {
+      if (now > val.resetAt) rateLimitMap.delete(key)
+    }
+  }
   const entry = rateLimitMap.get(userId)
   if (!entry || now > entry.resetAt) {
     rateLimitMap.set(userId, { count: 1, resetAt: now + RATE_WINDOW_MS })
@@ -24,14 +30,6 @@ function checkRateLimit(userId: string): boolean {
   if (entry.count >= RATE_LIMIT) return false
   entry.count++
   return true
-}
-
-// Periodically clean up expired entries to avoid memory leaks
-if (rateLimitMap.size > 500) {
-  const now = Date.now()
-  for (const [key, val] of rateLimitMap) {
-    if (now > val.resetAt) rateLimitMap.delete(key)
-  }
 }
 
 export async function POST(request: Request) {
@@ -54,7 +52,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid message format' }, { status: 400 })
   }
 
-  const model = 'gpt-4o-mini'
+  const model = tier === 'evaluator' ? 'gpt-4o' : 'gpt-4o-mini'
   const maxTokens = tier === 'evaluator' ? 1800 : tier === 'helper' ? 300 : 250
   const temperature = tier === 'evaluator' ? 0.3 : 0.85
 

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/auth-context'
-import { useChatStore } from '@/hooks/useChat'
+import { useChatStore, useChatHydrated } from '@/hooks/useChat'
 import { useVoice } from '@/hooks/useVoice'
 import { ChatHeader } from '@/components/chat/ChatHeader'
 import { EngagementBar } from '@/components/chat/EngagementBar'
@@ -13,10 +13,12 @@ import { HelpModal } from '@/components/chat/HelpModal'
 import { EndedBanner } from '@/components/chat/EndedBanner'
 import { BriefBanner } from '@/components/chat/BriefBanner'
 import { formatChatDate } from '@/lib/utils'
+import { getSoundEnabled, playBlip } from '@/lib/preferences'
 
 export default function ChatPage() {
   const router = useRouter()
-  const { token } = useAuth()
+  const { user, loading: authLoading, token } = useAuth()
+  const hydrated = useChatHydrated()
   const {
     scenario, messages, engagement, engagementVisible, isTyping, ended,
     setEngagementVisible, inputValue, setInputValue,
@@ -30,16 +32,44 @@ export default function ChatPage() {
   const initialized = useRef(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const spokenCountRef = useRef(0)
+  const blipCountRef = useRef(0)
+  const countsSynced = useRef(false)
+  const soundEnabledRef = useRef(false)
+
+  const assistantCount = messages.filter(m => m.role === 'assistant').length
 
   useEffect(() => {
+    soundEnabledRef.current = getSoundEnabled()
+  }, [])
+
+  useEffect(() => {
+    if (!authLoading && !user) router.replace('/login')
+  }, [authLoading, user, router])
+
+  useEffect(() => {
+    if (!hydrated || authLoading || !user) return
     if (!scenario) { router.replace('/scenarios'); return }
-    if (initialized.current) return
+    // Messages restored from sessionStorage must not be re-spoken / re-blipped
+    if (!countsSynced.current) {
+      countsSynced.current = true
+      const n = useChatStore.getState().messages.filter(m => m.role === 'assistant').length
+      spokenCountRef.current = n
+      blipCountRef.current = n
+    }
+    if (!token || initialized.current) return
     initialized.current = true
-    if (scenario.who_starts === 'persona') {
-      sendPersonaOpening(token!)
+    // Only send the opening for a fresh conversation (not after a refresh)
+    if (scenario.who_starts === 'persona' && useChatStore.getState().messages.length === 0) {
+      sendPersonaOpening(token)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scenario])
+  }, [hydrated, authLoading, user, scenario, token])
+
+  useEffect(() => {
+    if (!countsSynced.current) return
+    if (assistantCount > blipCountRef.current && soundEnabledRef.current) playBlip()
+    blipCountRef.current = assistantCount
+  }, [assistantCount])
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -60,24 +90,26 @@ export default function ChatPage() {
 
   async function handleSend() {
     const text = inputValue.trim()
-    if (!text || ended) return
+    if (!text || ended || !token) return
     setInputValue('')
     setSendError('')
     addUserMessage(text)
     try {
-      await processPersonaReply(token!)
+      await processPersonaReply(token)
     } catch {
       setSendError('⚠️ Erro de conexão. Verifique sua internet e tente novamente.')
     }
   }
 
   function handleRestart() {
+    if (!scenario || !token) return
     if (!confirm('Reiniciar conversa? Todo o progresso será perdido.')) return
-    startScenario(scenario!)
+    startScenario(scenario)
     spokenCountRef.current = 0
+    blipCountRef.current = 0
     stopSpeaking()
-    if (scenario!.who_starts === 'persona') {
-      sendPersonaOpening(token!)
+    if (scenario.who_starts === 'persona') {
+      sendPersonaOpening(token)
     }
   }
 
@@ -99,7 +131,7 @@ export default function ChatPage() {
     router.push('/scenarios')
   }
 
-  if (!scenario) return null
+  if (!hydrated || !scenario || !user) return null
 
   return (
     <div className="flex flex-col h-full">
@@ -149,10 +181,10 @@ export default function ChatPage() {
           onMicToggle={handleMicToggle}
         />
       )}
-      {showHelp && (
+      {showHelp && token && (
         <HelpModal
           scenario={scenario}
-          token={token!}
+          token={token}
           onClose={() => setShowHelp(false)}
           onSelect={(text) => { setInputValue(text); setShowHelp(false) }}
           onHelpUsed={incrementHelp}

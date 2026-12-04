@@ -17,14 +17,18 @@ export async function callAPI(
   return resp.json()
 }
 
-export async function saveSession(payload: Record<string, unknown>, token: string): Promise<void> {
+// Never throws — returns true if the session was saved, false otherwise.
+export async function saveSession(payload: Record<string, unknown>, token: string): Promise<boolean> {
   try {
-    await fetch('/api/sessions', {
+    const resp = await fetch('/api/sessions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
       body: JSON.stringify(payload),
     })
-  } catch { /* silent */ }
+    return resp.ok
+  } catch {
+    return false
+  }
 }
 
 export async function fetchSessions(token: string) {

@@ -14,7 +14,10 @@ Focado em preparação para entrevistas de emprego na área de tecnologia (níve
 - Botão de ajuda — digita em português, recebe 3 opções em inglês
 - Avaliação completa com notas, correções e conversa ideal
 - Histórico de sessões com gráfico de evolução
-- Auth por email+senha (Supabase)
+- Auth por email+senha (Supabase) + convites por link
+- Aba Estudar com materiais e guias por cenário
+- Modo voz (ditado + leitura em voz alta via Web Speech API)
+- Perfil com preferências (idioma do feedback pt/en, som de notificação)
 
 ---
 
@@ -27,8 +30,9 @@ Focado em preparação para entrevistas de emprego na área de tecnologia (níve
 | Estado | Zustand |
 | Backend | Next.js API Routes (serverless) |
 | IA (chat/ajuda) | OpenAI `gpt-4o-mini` |
-| IA (avaliação) | OpenAI `gpt-4o` |
-| Auth + banco | Supabase (email+senha + tabela `sessions`) |
+| IA (avaliação) | OpenAI `gpt-4o` (tier `evaluator`) |
+| Auth + banco | Supabase (email+senha + tabelas `sessions` e `invites`) |
+| Voz | Web Speech API (ditado + TTS no browser) |
 | Deploy | Vercel |
 
 ---
@@ -68,27 +72,7 @@ SUPABASE_SERVICE_ROLE_KEY=eyJ...
 
 ### 3. Banco de dados (Supabase SQL Editor)
 
-```sql
-CREATE TABLE sessions (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  user_id UUID REFERENCES auth.users NOT NULL,
-  scenario_code TEXT NOT NULL,
-  transcript JSONB NOT NULL DEFAULT '[]',
-  evaluation JSONB,
-  engagement_log JSONB DEFAULT '[]',
-  help_count INTEGER DEFAULT 0,
-  duration_seconds INTEGER DEFAULT 0,
-  created_at TIMESTAMPTZ DEFAULT now()
-);
-
-ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Users read own sessions"
-  ON sessions FOR SELECT USING (auth.uid() = user_id);
-
-CREATE POLICY "Users insert own sessions"
-  ON sessions FOR INSERT WITH CHECK (auth.uid() = user_id);
-```
+Rode o conteúdo de [supabase/schema.sql](supabase/schema.sql) no **SQL Editor** do Supabase. Ele cria as tabelas `sessions` (histórico, RLS: cada usuário lê/insere só as suas) e `invites` (convites, acessada só pelo servidor), além de um índice em `sessions(user_id, created_at desc)`. O script é idempotente.
 
 ### 4. Criar usuário
 
@@ -101,6 +85,18 @@ npm run dev
 ```
 
 Acesse: [http://localhost:3000](http://localhost:3000)
+
+---
+
+## Admin e convites
+
+- Torne um usuário admin no SQL Editor:
+  ```sql
+  UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data || '{"is_admin": true}' WHERE email = 'voce@exemplo.com';
+  ```
+  (faça logout/login para a aba aparecer)
+- Admins veem a aba **Admin** em `/profile`: criam usuários diretamente e geram/revogam links de convite.
+- O convidado abre `/invite/<token>` e cria a conta com email+senha. Cada link vale para um único cadastro (o convite é reivindicado de forma atômica) e pode ser revogado.
 
 ---
 
@@ -146,29 +142,46 @@ EnglishApp/
 │   ├── chat/page.tsx         # Tela de chat
 │   ├── evaluation/page.tsx   # Tela de avaliação
 │   ├── progress/page.tsx     # Histórico e progresso
+│   ├── study/page.tsx        # Aba Estudar (knowledge/ + guias de cenário)
+│   ├── study/[slug]/page.tsx # Renderiza knowledge/*.md ou docs/scenarios/*.md
+│   ├── profile/page.tsx      # Perfil, preferências e aba Admin
+│   ├── invite/[token]/page.tsx # Cadastro via link de convite
 │   └── api/
-│       ├── chat/route.ts     # POST /api/chat — chama OpenAI
-│       ├── sessions/route.ts # GET/POST /api/sessions — histórico
-│       └── config/route.ts   # GET /api/config — chaves públicas
+│       ├── chat/route.ts               # POST /api/chat — chama OpenAI (persona/helper/evaluator)
+│       ├── sessions/route.ts           # GET/POST /api/sessions — histórico
+│       ├── admin/create-user/route.ts  # POST — admin cria usuário
+│       ├── admin/invites/route.ts      # GET/POST — listar/gerar convites
+│       ├── admin/invites/[token]/route.ts # PATCH — revogar convite
+│       ├── invite/[token]/route.ts     # GET — validar convite
+│       └── invite/register/route.ts    # POST — registrar via convite
 ├── components/
 │   ├── chat/                 # ChatHeader, MessageBubble, HelpModal, etc.
+│   ├── layout/               # BottomNav
+│   ├── profile/              # AdminInvites
+│   ├── progress/             # SessionDetailModal
 │   ├── scenarios/            # ScenarioCard, BriefModal
+│   ├── study/                # MarkdownContent
 │   └── ui/                   # shadcn/ui (Button, Input, etc.)
 ├── contexts/
 │   └── auth-context.tsx      # AuthProvider + useAuth hook
 ├── hooks/
-│   └── useChat.ts            # Zustand store — estado completo do chat
+│   ├── useChat.ts            # Zustand store — estado do chat (persistido em sessionStorage)
+│   ├── useVoice.ts           # Web Speech API — ditado + TTS
+│   └── useFavorites.ts       # Cenários favoritos
 ├── lib/
 │   ├── types.ts              # TypeScript interfaces
 │   ├── scenarios.ts          # Array SCENARIOS com os 10 cenários
 │   ├── prompts.ts            # buildPersonaPrompt, buildEvaluatorPrompt
 │   ├── api.ts                # callAPI, saveSession, fetchSessions
+│   ├── preferences.ts        # Preferências do perfil (idioma do feedback, som)
 │   ├── utils.ts              # cn, typingDelay, formatDate, etc.
 │   └── supabase/
 │       ├── client.ts         # Supabase client (browser)
-│       └── server.ts         # Supabase server + requireAuth()
+│       └── server.ts         # Supabase server + requireAuth() / requireAdmin()
+├── supabase/
+│   └── schema.sql            # Schema completo (sessions + invites + RLS)
 ├── knowledge/                # Materiais de estudo (base para novos cenários)
-├── docs/scenarios/           # Documentação de cada cenário
+├── docs/scenarios/           # Documentação de cada cenário (exibida na aba Estudar)
 ├── tailwind.config.ts        # Tema WhatsApp (cores wa-*)
 └── components.json           # Configuração shadcn/ui
 ```
