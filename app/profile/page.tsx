@@ -152,7 +152,7 @@ export default function ProfilePage() {
                 <input
                   type="text" value={displayName} onChange={e => setDisplayName(e.target.value)}
                   placeholder="Seu nome" maxLength={40}
-                  className="flex-1 bg-wa-dark3 border border-wa-border rounded-lg px-3 py-2 text-sm text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
+                  className="flex-1 bg-wa-dark3 border border-wa-border rounded-lg px-3 py-2 text-base text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
                 />
                 <button onClick={handleSaveName}
                   className="bg-wa-green text-wa-dark font-semibold text-sm px-4 py-2 rounded-lg hover:bg-wa-teal transition-colors">
@@ -167,11 +167,11 @@ export default function ProfilePage() {
               <form onSubmit={handleChangePassword} className="flex flex-col gap-2.5">
                 <input type="password" value={newPw} onChange={e => setNewPw(e.target.value)}
                   placeholder="Nova senha (mín. 8 caracteres)" autoComplete="new-password"
-                  className="bg-wa-dark3 border border-wa-border rounded-lg px-3 py-2.5 text-sm text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
+                  className="bg-wa-dark3 border border-wa-border rounded-lg px-3 py-2.5 text-base text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
                 />
                 <input type="password" value={confirmPw} onChange={e => setConfirmPw(e.target.value)}
                   placeholder="Confirmar nova senha" autoComplete="new-password"
-                  className="bg-wa-dark3 border border-wa-border rounded-lg px-3 py-2.5 text-sm text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
+                  className="bg-wa-dark3 border border-wa-border rounded-lg px-3 py-2.5 text-base text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
                 />
                 <button type="submit" disabled={pwSubmitting}
                   className="bg-wa-dark3 border border-wa-border text-white text-sm font-semibold py-2.5 rounded-lg hover:bg-wa-dark transition-colors disabled:opacity-50">
@@ -251,15 +251,15 @@ export default function ProfilePage() {
             <form onSubmit={handleCreateUser} className="flex flex-col gap-3">
               <input type="text" value={newUserName} onChange={e => setNewUserName(e.target.value)}
                 placeholder="Nome (opcional)" maxLength={60}
-                className="bg-wa-dark3 border border-wa-border rounded-lg px-3 py-2.5 text-sm text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
+                className="bg-wa-dark3 border border-wa-border rounded-lg px-3 py-2.5 text-base text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
               />
               <input type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)}
                 placeholder="Email" autoComplete="off"
-                className="bg-wa-dark3 border border-wa-border rounded-lg px-3 py-2.5 text-sm text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
+                className="bg-wa-dark3 border border-wa-border rounded-lg px-3 py-2.5 text-base text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
               />
               <input type="text" value={newUserPw} onChange={e => setNewUserPw(e.target.value)}
                 placeholder="Senha (mín. 8 caracteres)" autoComplete="off"
-                className="bg-wa-dark3 border border-wa-border rounded-lg px-3 py-2.5 text-sm text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors font-mono tracking-wide"
+                className="bg-wa-dark3 border border-wa-border rounded-lg px-3 py-2.5 text-base text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors font-mono tracking-wide"
               />
               <p className="text-[11px] text-wa-sub -mt-1">Use texto visível — você precisa enviar essa senha ao usuário.</p>
               <button type="submit" disabled={creating}

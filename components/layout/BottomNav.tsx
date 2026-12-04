@@ -62,7 +62,7 @@ export function BottomNav({ active }: { active: NavTab }) {
   const router = useRouter()
 
   return (
-    <nav className="bg-wa-dark2 border-t border-wa-border flex flex-shrink-0">
+    <nav className="bg-wa-dark2 border-t border-wa-border flex flex-shrink-0 pb-safe">
       {TABS.map(tab => (
         <button
           key={tab.key}

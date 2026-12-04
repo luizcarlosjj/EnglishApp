@@ -1,6 +1,6 @@
 export function EndedBanner({ onEvaluate }: { onEvaluate: () => void }) {
   return (
-    <div className="bg-black/75 text-white text-center px-4 py-2.5 text-sm border-t border-white/10 flex-shrink-0">
+    <div className="bg-black/75 text-white text-center px-4 pt-2.5 pb-[calc(0.625rem+var(--safe-bottom))] text-sm border-t border-white/10 flex-shrink-0">
       Conversa encerrada.
       <br />
       <button

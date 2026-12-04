@@ -49,7 +49,7 @@ export function HelpModal({ scenario, token, onClose, onSelect, onHelpUsed }: Pr
           }}
           placeholder="Ex: quero dizer que não consigo comparecer amanhã…"
           rows={2}
-          className="w-full bg-wa-dark3 border border-[#444] rounded-xl px-3.5 py-3 text-white text-sm resize-none outline-none focus:border-wa-teal placeholder-wa-sub"
+          className="w-full bg-wa-dark3 border border-[#444] rounded-xl px-3.5 py-3 text-white text-base resize-none outline-none focus:border-wa-teal placeholder-wa-sub"
         />
         {loading && <p className="text-wa-sub text-sm py-2">Buscando sugestões…</p>}
         {error && <p className="text-red-400 text-sm py-1">{error}</p>}

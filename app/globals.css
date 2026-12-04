@@ -4,6 +4,7 @@
 
 @layer base {
   :root {
+    /* shadcn/ui (HSL) */
     --background: 215 14% 7%;
     --foreground: 210 17% 93%;
     --card: 216 13% 11%;
@@ -16,12 +17,81 @@
     --input: 216 13% 11%;
     --ring: 179 77% 51%;
     --radius: 0.75rem;
+
+    /* ── Design tokens (dark only) — RGB channels so Tailwind can apply /alpha ── */
+    --c-background: 13 17 23;          /* page */
+    --c-surface: 22 27 34;             /* headers, cards, nav */
+    --c-surface-elevated: 33 38 45;    /* inputs, chips, received bubble */
+    --c-chat: 17 23 32;                /* chat wallpaper */
+    --c-primary: 45 212 191;
+    --c-primary-strong: 8 145 178;
+    --c-on-primary: 13 17 23;
+    --c-text: 230 237 243;
+    --c-text-secondary: 201 209 217;
+    --c-muted: 139 148 158;            /* ≥ 4.5:1 on surface (WCAG AA) */
+    --c-border: 48 54 61;
+    --c-bubble-me: 20 48 64;
+    --c-bubble-me-text: 200 234 244;
+    --c-bubble-them: 33 38 45;
+    --c-info: 96 165 250;
+    --c-success: 74 222 128;
+    --c-warning: 251 191 36;
+    --c-danger: 248 113 113;
+
+    /* Motion */
+    --dur-fast: 120ms;
+    --dur-base: 200ms;
+    --dur-slow: 300ms;
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --ease-emphasized: cubic-bezier(0.3, 0, 0, 1);
+
+    /* Safe areas (notch / home indicator) */
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+
+  html {
+    height: 100%;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* App shell = exactly the dynamic viewport; each screen scrolls its own area */
+  body {
+    height: 100vh;   /* fallback */
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  /* ≥ 16px stops iOS Safari from zooming into focused fields */
+  input, textarea, select { font-size: max(1rem, 1em); }
+
+  button, a, [role='button'], input, textarea, select, label { touch-action: manipulation; }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--c-primary));
+    outline-offset: 2px;
   }
 }
 
-* { box-sizing: border-box; }
-html { height: 100%; }
-body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+@layer utilities {
+  .pt-safe { padding-top: var(--safe-top); }
+  .pb-safe { padding-bottom: var(--safe-bottom); }
+  .scroll-area {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
 
 @keyframes bounce3 {
   0%, 80%, 100% { transform: translateY(0); }
@@ -31,4 +101,13 @@ body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSyste
 @keyframes slideUp {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

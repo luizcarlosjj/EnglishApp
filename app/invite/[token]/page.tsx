@@ -97,7 +97,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
             <input
               type="email" value={email} onChange={e => setEmail(e.target.value)}
               placeholder="seu@email.com" autoComplete="email"
-              className="w-full bg-wa-dark2 border border-wa-border rounded-xl px-4 py-3 text-sm text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
+              className="w-full bg-wa-dark2 border border-wa-border rounded-xl px-4 py-3 text-base text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
             />
           </div>
           <div>
@@ -105,7 +105,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
             <input
               type="password" value={password} onChange={e => setPassword(e.target.value)}
               placeholder="Mínimo 8 caracteres" autoComplete="new-password"
-              className="w-full bg-wa-dark2 border border-wa-border rounded-xl px-4 py-3 text-sm text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
+              className="w-full bg-wa-dark2 border border-wa-border rounded-xl px-4 py-3 text-base text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
             />
           </div>
           <div>
@@ -113,7 +113,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
             <input
               type="password" value={confirmPw} onChange={e => setConfirmPw(e.target.value)}
               placeholder="Repita a senha" autoComplete="new-password"
-              className="w-full bg-wa-dark2 border border-wa-border rounded-xl px-4 py-3 text-sm text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
+              className="w-full bg-wa-dark2 border border-wa-border rounded-xl px-4 py-3 text-base text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
             />
           </div>
 

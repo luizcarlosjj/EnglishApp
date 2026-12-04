@@ -30,7 +30,7 @@ export function ChatInputArea({ value, onChange, onSend, onHelp, disabled, isLis
   }
 
   return (
-    <div className="bg-wa-dark2 border-t border-wa-border px-2.5 py-2 flex items-center gap-2 flex-shrink-0">
+    <div className="bg-wa-dark2 border-t border-wa-border px-2.5 pt-2 pb-[calc(0.5rem+var(--safe-bottom))] flex items-center gap-2 flex-shrink-0">
       <button onClick={onHelp} className="w-10 h-10 bg-wa-dark3 border border-wa-border rounded-full flex items-center justify-center text-lg hover:bg-wa-dark transition-colors flex-shrink-0" title="Como digo em inglês…?">
         💡
       </button>
@@ -43,7 +43,7 @@ export function ChatInputArea({ value, onChange, onSend, onHelp, disabled, isLis
           placeholder="Digite uma mensagem…"
           rows={1}
           disabled={disabled}
-          className="flex-1 border-none outline-none text-sm bg-transparent resize-none max-h-24 text-[#E6EDF3] placeholder-wa-sub disabled:opacity-50"
+          className="flex-1 border-none outline-none text-base bg-transparent resize-none max-h-24 text-[#E6EDF3] placeholder-wa-sub disabled:opacity-50"
         />
       </div>
       {showMic && (

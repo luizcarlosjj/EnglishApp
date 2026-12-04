@@ -36,12 +36,12 @@ export default function LoginPage() {
         <input
           type="email" value={email} onChange={e => setEmail(e.target.value)}
           placeholder="Email" autoComplete="email"
-          className="bg-wa-dark2 border border-[#444] rounded-xl px-4 py-3.5 text-white placeholder-wa-sub text-sm outline-none focus:border-wa-teal transition-colors"
+          className="bg-wa-dark2 border border-[#444] rounded-xl px-4 py-3.5 text-white placeholder-wa-sub text-base outline-none focus:border-wa-teal transition-colors"
         />
         <input
           type="password" value={password} onChange={e => setPassword(e.target.value)}
           placeholder="Senha" autoComplete="current-password"
-          className="bg-wa-dark2 border border-[#444] rounded-xl px-4 py-3.5 text-white placeholder-wa-sub text-sm outline-none focus:border-wa-teal transition-colors"
+          className="bg-wa-dark2 border border-[#444] rounded-xl px-4 py-3.5 text-white placeholder-wa-sub text-base outline-none focus:border-wa-teal transition-colors"
         />
         <button
           type="submit" disabled={submitting}

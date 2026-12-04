@@ -101,7 +101,7 @@ export function AdminInvites({ token: authToken }: Props) {
           <input
             type="text" value={label} onChange={e => setLabel(e.target.value)}
             placeholder="Rótulo (ex: João da Silva)" maxLength={80}
-            className="flex-1 bg-wa-dark3 border border-wa-border rounded-lg px-3 py-2 text-sm text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
+            className="flex-1 bg-wa-dark3 border border-wa-border rounded-lg px-3 py-2 text-base text-white placeholder-wa-sub outline-none focus:border-wa-green transition-colors"
           />
           <button
             onClick={handleGenerate} disabled={generating}
