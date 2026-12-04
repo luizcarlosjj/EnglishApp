@@ -2,35 +2,13 @@ import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/supabase/server'
 import { SCENARIOS } from '@/lib/scenarios'
 import { personaReply, helperSuggestions, evaluate, type ChatMessage } from '@/lib/server/ai'
+import { consumeDailyRequest } from '@/lib/server/usage'
 import type { EngagementEntry } from '@/lib/types'
 
 const PERSONA_WINDOW = 12          // persona only sees the last N messages
 const MAX_EVAL_MESSAGES = 80
 const MAX_CONTENT_LENGTH = 2_000
 const MAX_HELP_TEXT = 500
-
-// Per-user rate limiting: 30 requests/minute (in-memory, per-instance)
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>()
-const RATE_LIMIT = 30
-const RATE_WINDOW_MS = 60_000
-
-function checkRateLimit(userId: string): boolean {
-  const now = Date.now()
-  // Prune expired entries to avoid memory leaks
-  if (rateLimitMap.size > 500) {
-    for (const [key, val] of rateLimitMap) {
-      if (now > val.resetAt) rateLimitMap.delete(key)
-    }
-  }
-  const entry = rateLimitMap.get(userId)
-  if (!entry || now > entry.resetAt) {
-    rateLimitMap.set(userId, { count: 1, resetAt: now + RATE_WINDOW_MS })
-    return true
-  }
-  if (entry.count >= RATE_LIMIT) return false
-  entry.count++
-  return true
-}
 
 function bad(error: string) {
   return NextResponse.json({ error }, { status: 400 })
@@ -60,15 +38,15 @@ export async function POST(request: Request) {
   const { user, error: authError } = await requireAuth(request)
   if (!user) return authError!
 
-  if (!checkRateLimit(user.id)) {
-    return NextResponse.json({ error: 'Rate limit exceeded. Wait a moment.' }, { status: 429 })
-  }
-
   const body = await request.json().catch(() => null)
   if (!body) return bad('Invalid body')
 
   const scenario = SCENARIOS.find(s => s.code === body.scenarioCode)
   if (!scenario) return bad('Invalid scenario')
+
+  if (!(await consumeDailyRequest(user.id))) {
+    return NextResponse.json({ error: 'Limite diário de uso atingido. Volte amanhã!' }, { status: 429 })
+  }
 
   try {
     switch (body.tier) {

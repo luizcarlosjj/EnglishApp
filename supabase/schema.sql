@@ -48,6 +48,35 @@ CREATE TABLE IF NOT EXISTS invites (
 ALTER TABLE invites ENABLE ROW LEVEL SECURITY;
 
 -- ─────────────────────────────────────────────────────────────
+-- usage_daily: contador diário por usuário (limite de requisições
+-- de IA e minutos de voz). Só o servidor acessa (service role).
+-- ─────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS usage_daily (
+  user_id UUID REFERENCES auth.users ON DELETE CASCADE NOT NULL,
+  day DATE NOT NULL,
+  requests INTEGER NOT NULL DEFAULT 0,
+  voice_seconds INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, day)
+);
+
+ALTER TABLE usage_daily ENABLE ROW LEVEL SECURITY;
+
+-- Incrementa e devolve o total do dia (horário de Brasília) numa única operação
+CREATE OR REPLACE FUNCTION increment_usage(p_user UUID, p_requests INT DEFAULT 1, p_voice_seconds INT DEFAULT 0)
+RETURNS TABLE (out_requests INT, out_voice_seconds INT)
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+  INSERT INTO usage_daily AS u (user_id, day, requests, voice_seconds)
+  VALUES (p_user, (now() AT TIME ZONE 'America/Sao_Paulo')::date, p_requests, p_voice_seconds)
+  ON CONFLICT (user_id, day) DO UPDATE
+    SET requests = u.requests + EXCLUDED.requests,
+        voice_seconds = u.voice_seconds + EXCLUDED.voice_seconds
+  RETURNING u.requests, u.voice_seconds;
+$$;
+
+REVOKE ALL ON FUNCTION increment_usage(UUID, INT, INT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION increment_usage(UUID, INT, INT) TO service_role;
+
+-- ─────────────────────────────────────────────────────────────
 -- Tornar um usuário admin (vê a aba Admin em /profile):
 --
 -- UPDATE auth.users

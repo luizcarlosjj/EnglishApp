@@ -96,8 +96,9 @@ export default function ChatPage() {
     addUserMessage(text)
     try {
       await processPersonaReply(token)
-    } catch {
-      setSendError('⚠️ Erro de conexão. Verifique sua internet e tente novamente.')
+    } catch (e: unknown) {
+      const msg = (e as Error).message
+      setSendError(msg.startsWith('Limite') ? `⚠️ ${msg}` : '⚠️ Erro de conexão. Verifique sua internet e tente novamente.')
     }
   }
 

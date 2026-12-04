@@ -89,12 +89,7 @@ export const useChatStore = create<ChatStore>()(persist((set, get) => ({
 
   processPersonaReply: async (token) => {
     const state = get()
-    let reply
-    try {
-      reply = await requestPersonaReply(state.scenario!.code, state.engagement, state.messages, token)
-    } catch {
-      throw new Error('connection_error')
-    }
+    const reply = await requestPersonaReply(state.scenario!.code, state.engagement, state.messages, token)
 
     get().updateEngagement(reply.flow)
 
