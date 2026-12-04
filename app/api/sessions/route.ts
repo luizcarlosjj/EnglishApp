@@ -1,5 +1,7 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
 import { requireAuth } from '@/lib/supabase/server'
+import { writebackEnabled, writeMistakesToNotion } from '@/lib/notion/writeback'
+import type { Evaluation } from '@/lib/types'
 
 const MAX_TRANSCRIPT_MESSAGES = 80
 const MAX_MESSAGE_LENGTH = 2_000
@@ -75,5 +77,11 @@ export async function POST(request: Request) {
     .single()
 
   if (error) return NextResponse.json({ error: 'Failed to save session' }, { status: 500 })
+
+  // Once per saved session, after responding: send mistakes back to the owner's Notion
+  const ev = payload.evaluation as Evaluation | null
+  if (ev && user.app_metadata?.is_admin && writebackEnabled()) {
+    after(() => writeMistakesToNotion(user.id, ev).catch(e => console.error('Notion writeback error:', (e as Error).message)))
+  }
   return NextResponse.json(data)
 }

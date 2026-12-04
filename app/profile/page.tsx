@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/auth-context'
 import { BottomNav } from '@/components/layout/BottomNav'
 import { AdminInvites } from '@/components/profile/AdminInvites'
+import { NotionSync } from '@/components/profile/NotionSync'
 import { getFeedbackLang, setFeedbackLang as saveFeedbackLang, getSoundEnabled, setSoundEnabled as saveSoundEnabled } from '@/lib/preferences'
 
 type Tab = 'account' | 'preferences' | 'admin'
@@ -224,6 +225,7 @@ export default function ProfilePage() {
         {/* ── ADMIN ── */}
         {tab === 'admin' && isAdmin && (
           <>
+          <NotionSync token={token!} />
           <AdminInvites token={token!} />
           <section className="bg-wa-dark2 border border-wa-border rounded-xl p-4">
             <h2 className="text-sm font-semibold text-white mb-1">Criar usuário direto</h2>

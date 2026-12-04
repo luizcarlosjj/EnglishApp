@@ -1,4 +1,4 @@
-import type { Scenario, EngagementEntry, FeedbackLang } from './types'
+import type { Scenario, EngagementEntry, FeedbackLang, StudyFocus } from './types'
 
 // Server-only: prompts are built in /api/chat, never on the client.
 
@@ -10,7 +10,21 @@ Known recurring mistakes:
 - word order ("I want visit to" → "I want to visit")
 - prepositions on/at/in ("in Saturday" → "on Saturday")`
 
-export function buildPersonaPrompt(s: Scenario, engagement: number): string {
+// Vocabulary from the student's Notion lessons, for the persona to use naturally
+function studyWordsBlock(study?: StudyFocus): string {
+  if (!study?.words.length) return ''
+  return `\nWORDS THE STUDENT IS LEARNING (from their lessons) — use a few naturally when they fit the conversation, never force them:
+${study.words.map(w => w.word).join(', ')}\n`
+}
+
+// Known mistakes from the student's Notion, for the evaluator to check
+function knownMistakesBlock(study?: StudyFocus): string {
+  if (!study?.mistakes.length) return ''
+  return `\nKNOWN MISTAKES FROM THE STUDENT'S NOTES (wrong → correct):
+${study.mistakes.map(m => `- "${m.wrong}" → "${m.correct}"`).join('\n')}\n`
+}
+
+export function buildPersonaPrompt(s: Scenario, engagement: number, study?: StudyFocus): string {
   const engDesc = engagement > 70 ? 'high — you are engaged and enjoying the conversation'
     : engagement > 40 ? 'medium — normal, nothing especially good or bad'
     : engagement > 20 ? 'low — getting bored or a bit frustrated'
@@ -28,7 +42,7 @@ Your behavioral cues: ${s.behavior}
 If user goes silent, nudge with: ${s.nudges.join(' / ') || '(no nudge needed)'}
 
 The user is an A2/B1 English learner. Stay in character, but if they seem lost, rephrase more simply.
-
+${studyWordsBlock(study)}
 CURRENT ENGAGEMENT: ${engDesc} (${engagement}%)
 
 RULES — follow exactly:
@@ -58,7 +72,8 @@ export function buildEvaluatorPrompt(
   transcript: string,
   helpCount: number,
   engagementLog: EngagementEntry[],
-  feedbackLang: FeedbackLang = 'pt'
+  feedbackLang: FeedbackLang = 'pt',
+  study?: StudyFocus
 ): string {
   const en = feedbackLang === 'en'
   const langNote = en
@@ -67,7 +82,7 @@ export function buildEvaluatorPrompt(
   return `You are an English language teacher evaluating a student's WhatsApp conversation practice.
 
 ${STUDENT_PROFILE}
-
+${knownMistakesBlock(study)}
 SCENARIO: ${s.title} (${s.cefr}, ${s.level})
 Relationship: ${s.relationship}
 Goal: ${s.goal}
@@ -89,6 +104,8 @@ Fill the JSON fields:
 - jeito_mais_natural: sentences that were correct but unnatural, with what a native would say
 - vocab_usado: target vocab actually used; vocab_sugerido: target vocab the student could have used
 - pontos_fortes / melhorias: 2-3 items each. If the student repeated a known recurring mistake, mention it in melhorias.
+- erros_repetidos: the "wrong" text of each KNOWN MISTAKE the student repeated in this conversation (copy it exactly from the list; empty if none or no list)
+- erros_novos: up to 3 NEW mistakes that are likely to recur (grammar/article/preposition/word order type, not typos), each with wrong (student's words), correct, rule (short explanation in Portuguese). Do not repeat known mistakes here.
 - conversa_ideal: how a fluent ${s.cefr} speaker would conduct this — only the student's messages, separated by |||
 ${langNote}`
 }

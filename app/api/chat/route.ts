@@ -3,6 +3,8 @@ import { requireAuth } from '@/lib/supabase/server'
 import { SCENARIOS } from '@/lib/scenarios'
 import { personaReply, helperSuggestions, evaluate, type ChatMessage } from '@/lib/server/ai'
 import { consumeDailyRequest } from '@/lib/server/usage'
+import { getStudyContext } from '@/lib/server/study-context'
+import { selectContext } from '@/lib/notion/digest'
 import type { EngagementEntry } from '@/lib/types'
 
 const PERSONA_WINDOW = 12          // persona only sees the last N messages
@@ -49,12 +51,14 @@ export async function POST(request: Request) {
   }
 
   try {
+    const ctx = body.tier === 'helper' ? null : await getStudyContext(user.id)
+    const study = ctx ? selectContext(ctx.digest) : undefined
     switch (body.tier) {
       case 'persona': {
         const messages = parseMessages(body.messages, PERSONA_WINDOW)
         if (!messages) return bad('Invalid messages')
         const engagement = Math.min(100, Math.max(0, Number(body.engagement) || 0))
-        return NextResponse.json(await personaReply(scenario, engagement, messages))
+        return NextResponse.json(await personaReply(scenario, engagement, messages, study))
       }
       case 'helper': {
         const text = typeof body.text === 'string' ? body.text.trim() : ''
@@ -66,7 +70,7 @@ export async function POST(request: Request) {
         if (!messages) return bad('Invalid messages')
         const helpCount = Math.max(0, Math.floor(Number(body.helpCount) || 0))
         const lang = body.feedbackLang === 'en' ? 'en' : 'pt'
-        const evaluation = await evaluate(scenario, messages, helpCount, parseEngagementLog(body.engagementLog), lang)
+        const evaluation = await evaluate(scenario, messages, helpCount, parseEngagementLog(body.engagementLog), lang, study)
         return NextResponse.json({ evaluation })
       }
       default:

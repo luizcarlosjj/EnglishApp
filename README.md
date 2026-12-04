@@ -72,7 +72,7 @@ SUPABASE_SERVICE_ROLE_KEY=eyJ...
 
 ### 3. Banco de dados (Supabase SQL Editor)
 
-Rode o conteúdo de [supabase/schema.sql](supabase/schema.sql) no **SQL Editor** do Supabase. Ele cria as tabelas `sessions` (histórico, RLS: cada usuário lê/insere só as suas), `invites` (convites, acessada só pelo servidor) e `usage_daily` (limite diário de uso, com a função `increment_usage`), além de um índice em `sessions(user_id, created_at desc)`. O script é idempotente.
+Rode o conteúdo de [supabase/schema.sql](supabase/schema.sql) no **SQL Editor** do Supabase. Ele cria as tabelas `sessions` (histórico, RLS: cada usuário lê/insere só as suas), `invites` (convites, acessada só pelo servidor) `usage_daily` (limite diário de uso, com a função `increment_usage`) e `study_context` (digest do Notion), além de um índice em `sessions(user_id, created_at desc)`. O script é idempotente.
 
 ### 4. Criar usuário
 
@@ -207,6 +207,10 @@ EnglishApp/
 Para adicionar cenários: inclua um objeto no array `SCENARIOS` em [lib/scenarios.ts](lib/scenarios.ts) e salve a documentação em `docs/scenarios/<CODIGO>.md`.
 
 ---
+
+## Notion
+
+O app lê seus databases Vocabulary, Mistakes e Lessons do Notion (via `NOTION_TOKEN`), gera um resumo compacto e guarda em `study_context`. A persona usa suas palavras em estudo e o avaliador checa seus erros conhecidos. Sincronize pelo botão em **Perfil → Admin** ou deixe o cron diário fazer isso. Com `NOTION_WRITEBACK=1`, os erros encontrados voltam para o database Mistakes.
 
 ## Arquitetura de segurança
 

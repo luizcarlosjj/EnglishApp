@@ -7,7 +7,7 @@ A WhatsApp-style English conversation simulator. An AI plays the other person; t
 - **Front-end:** Next.js 15 (App Router) + React 19 + TypeScript, Tailwind CSS + shadcn/ui (Radix), Zustand for chat state
 - **Back-end:** Next.js route handlers in `app/api/` (serverless on Vercel)
 - **AI:** OpenAI — `gpt-4o-mini` for persona/helper, `gpt-4o` for evaluator (override with `EVALUATOR_MODEL`). All prompts are built on the server; responses use structured outputs (`json_schema` strict)
-- **Auth + DB:** Supabase (email+password; tables `sessions`, `invites`, `usage_daily`, RLS on all)
+- **Auth + DB:** Supabase (email+password; tables `sessions`, `invites`, `usage_daily`, `study_context`, RLS on all)
 - **Voice:** Web Speech API in the browser (mic dictation + TTS) — `hooks/useVoice.ts`. No server cost.
 - **Local dev:** `npm run dev` (Next.js dev server on http://localhost:3000)
 
@@ -120,6 +120,13 @@ In Supabase → Auth → URL Configuration, add your Vercel URL.
 - Engagement starts at 70 (0–100): good +5, ok −2, bad −15. It feeds back into the persona prompt and is logged in `engagement_log`.
 - Sessions are saved via `POST /api/sessions` (server, service role; whitelisted fields, size-capped: 80 messages × 2000 chars, evaluation ≤ 20 KB, `engagement_log` without timestamps). They are saved even if the evaluation fails (`evaluation` = null). Users read only their own sessions (RLS).
 - Profile preferences (feedback language pt/en, notification sound) live in `lib/preferences.ts` and are applied to the evaluator prompt / chat sounds.
+
+## Notion (study context)
+- Source of truth: 3 Notion data sources (API `2025-09-03`) — Vocabulary (Word, Translation, Theme, Lesson, Status), Mistakes (Wrong, Correct, Rule, Count, Last seen), Lessons (Title, Number, Teacher, Theme, Date, Key phrases). IDs default in `lib/notion/client.ts` (override `NOTION_*_DS`). The databases must be shared with the Notion integration (`NOTION_TOKEN`).
+- Sync, never read Notion during a conversation: `POST /api/notion/sync` (admin, button in `/profile` → Admin) and daily Vercel Cron `GET /api/cron/notion-sync` (`CRON_SECRET`, syncs every admin). Builds a compact digest (`lib/notion/digest.ts`) stored in `study_context` (1 row per user, `hash` + `synced_at`).
+- `/api/chat` loads the digest (5-min in-memory cache, `lib/server/study-context.ts`) and `selectContext` picks ~15 words (status learning/new, recent lessons) for the persona and the top 5 mistakes for the evaluator. The evaluator returns `erros_repetidos` and `erros_novos`.
+- Write-back (`NOTION_WRITEBACK=1`, admins only): when a session is saved, `after()` bumps Count/Last seen of repeated mistakes and creates up to 3 new ones (`lib/notion/writeback.ts`, deduped by normalized text).
+- `GET /api/study-context` returns status/counts/themes with an ETag.
 
 ## Build order (original spec)
 - [x] (a) WhatsApp page + persona + scenarios

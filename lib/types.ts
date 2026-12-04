@@ -75,6 +75,21 @@ export interface Evaluation {
   pontos_fortes: string[]
   melhorias: string[]
   conversa_ideal: string
+  erros_repetidos?: string[]   // known mistakes (Notion "Wrong") repeated in this session
+  erros_novos?: NewMistake[]   // up to 3 new recurring-type mistakes
+}
+
+export interface NewMistake {
+  wrong: string
+  correct: string
+  rule: string
+}
+
+export interface StudyDigest {
+  vocab: { word: string; translation: string; theme: string; lesson: number | null; status: string }[]
+  mistakes: { id: string; wrong: string; correct: string; rule: string; count: number; lastSeen: string }[]
+  lessons: { number: number | null; title: string; theme: string; date: string; keyPhrases: string }[]
+  themes: string[]
 }
 
 export interface Session {
@@ -97,4 +112,9 @@ export interface PersonaReply {
 export interface HelpSuggestion {
   text: string
   note: string
+}
+
+export interface StudyFocus {
+  words: StudyDigest['vocab']
+  mistakes: StudyDigest['mistakes']
 }

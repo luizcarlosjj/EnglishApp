@@ -1,6 +1,6 @@
 import OpenAI from 'openai'
 import type { ChatCompletionMessageParam as ChatMessageParam } from 'openai/resources/chat/completions'
-import type { Scenario, EngagementEntry, FeedbackLang, PersonaReply, HelpSuggestion, Evaluation } from '@/lib/types'
+import type { Scenario, EngagementEntry, FeedbackLang, PersonaReply, HelpSuggestion, Evaluation, StudyFocus } from '@/lib/types'
 import { buildPersonaPrompt, buildHelperPrompt, buildEvaluatorPrompt } from '@/lib/prompts'
 import { mergeConsecutiveRoles } from '@/lib/utils'
 
@@ -43,6 +43,8 @@ const EVALUATION_SCHEMA = obj({
   pontos_fortes: strArr,
   melhorias: strArr,
   conversa_ideal: str,
+  erros_repetidos: strArr,
+  erros_novos: { type: 'array', items: obj({ wrong: str, correct: str, rule: str }) },
 })
 
 async function completeJSON<T>(opts: {
@@ -65,11 +67,11 @@ async function completeJSON<T>(opts: {
   return JSON.parse(content) as T
 }
 
-export async function personaReply(s: Scenario, engagement: number, history: ChatMessage[]): Promise<PersonaReply> {
+export async function personaReply(s: Scenario, engagement: number, history: ChatMessage[], study?: StudyFocus): Promise<PersonaReply> {
   const reply = await completeJSON<PersonaReply>({
     model: CHAT_MODEL,
     messages: [
-      { role: 'system', content: buildPersonaPrompt(s, engagement) },
+      { role: 'system', content: buildPersonaPrompt(s, engagement, study) },
       ...mergeConsecutiveRoles(history) as ChatMessageParam[],
     ],
     schemaName: 'persona_reply',
@@ -98,14 +100,15 @@ export async function evaluate(
   history: ChatMessage[],
   helpCount: number,
   engagementLog: EngagementEntry[],
-  feedbackLang: FeedbackLang
+  feedbackLang: FeedbackLang,
+  study?: StudyFocus
 ): Promise<Evaluation> {
   const transcript = history
     .map(m => `${m.role === 'user' ? 'STUDENT' : s.persona.name}: ${m.content}`)
     .join('\n')
   const ev = await completeJSON<Evaluation>({
     model: EVALUATOR_MODEL,
-    messages: [{ role: 'user', content: buildEvaluatorPrompt(s, transcript, helpCount, engagementLog, feedbackLang) }],
+    messages: [{ role: 'user', content: buildEvaluatorPrompt(s, transcript, helpCount, engagementLog, feedbackLang, study) }],
     schemaName: 'evaluation',
     schema: EVALUATION_SCHEMA,
     maxTokens: 2000,
@@ -115,5 +118,6 @@ export async function evaluate(
   ev.nota_geral = clamp(ev.nota_geral, 0, 100)
   for (const k of Object.keys(ev.notas) as (keyof Evaluation['notas'])[]) ev.notas[k] = clamp(ev.notas[k], 1, 5)
   ev.correcoes = ev.correcoes.slice(0, 8)
+  ev.erros_novos = (ev.erros_novos ?? []).slice(0, 3)
   return ev
 }

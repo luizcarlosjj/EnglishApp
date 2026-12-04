@@ -77,6 +77,23 @@ REVOKE ALL ON FUNCTION increment_usage(UUID, INT, INT) FROM PUBLIC, anon, authen
 GRANT EXECUTE ON FUNCTION increment_usage(UUID, INT, INT) TO service_role;
 
 -- ─────────────────────────────────────────────────────────────
+-- study_context: digest do Notion (vocabulário, erros, aulas),
+-- 1 linha por usuário. Escrita só pelo servidor; usuário lê a sua.
+-- ─────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS study_context (
+  user_id UUID PRIMARY KEY REFERENCES auth.users ON DELETE CASCADE,
+  digest JSONB NOT NULL,
+  hash TEXT NOT NULL,
+  synced_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE study_context ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users read own study context" ON study_context;
+CREATE POLICY "Users read own study context"
+  ON study_context FOR SELECT USING (auth.uid() = user_id);
+
+-- ─────────────────────────────────────────────────────────────
 -- Tornar um usuário admin (vê a aba Admin em /profile):
 --
 -- UPDATE auth.users
