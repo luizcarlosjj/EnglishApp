@@ -1,7 +1,7 @@
 'use client'
 import { useRouter } from 'next/navigation'
 
-export type NavTab = 'scenarios' | 'study' | 'progress' | 'profile'
+export type NavTab = 'scenarios' | 'practice' | 'study' | 'progress' | 'profile'
 
 const TABS: { key: NavTab; label: string; href: string; icon: React.ReactNode }[] = [
   {
@@ -11,6 +11,16 @@ const TABS: { key: NavTab; label: string; href: string; icon: React.ReactNode }[
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="w-5 h-5">
         <path d="M4 6h16M4 12h16M4 18h16"/>
+      </svg>
+    ),
+  },
+  {
+    key: 'practice',
+    label: 'Praticar',
+    href: '/practice',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
       </svg>
     ),
   },

@@ -5,7 +5,8 @@ import { useAuth } from '@/contexts/auth-context'
 import { BottomNav } from '@/components/layout/BottomNav'
 import { AdminInvites } from '@/components/profile/AdminInvites'
 import { NotionSync } from '@/components/profile/NotionSync'
-import { getFeedbackLang, setFeedbackLang as saveFeedbackLang, getSoundEnabled, setSoundEnabled as saveSoundEnabled } from '@/lib/preferences'
+import { getFeedbackLang, setFeedbackLang as saveFeedbackLang, getSoundEnabled, setSoundEnabled as saveSoundEnabled, CORRECTION_LEVELS, getCorrectionLevel, setCorrectionLevel as saveCorrectionLevel } from '@/lib/preferences'
+import type { CorrectionLevel } from '@/lib/types'
 
 type Tab = 'account' | 'preferences' | 'admin'
 
@@ -27,6 +28,7 @@ export default function ProfilePage() {
   // Preferences
   const [feedbackLang, setFeedbackLang] = useState<'pt' | 'en'>('pt')
   const [soundEnabled, setSoundEnabled] = useState(false)
+  const [correction, setCorrection] = useState<CorrectionLevel>('light')
 
   // Admin — create user
   const [newEmail, setNewEmail] = useState('')
@@ -40,6 +42,7 @@ export default function ProfilePage() {
     if (user) setDisplayName((user.user_metadata?.display_name as string) || '')
     setFeedbackLang(getFeedbackLang())
     setSoundEnabled(getSoundEnabled())
+    setCorrection(getCorrectionLevel())
   }, [user, loading, router])
 
   async function handleSaveName() {
@@ -195,6 +198,21 @@ export default function ProfilePage() {
                       feedbackLang === lang ? 'bg-wa-green/10 border-wa-green text-wa-green' : 'bg-wa-dark3 border-wa-border text-wa-sub hover:text-white'
                     }`}>
                     {lang === 'pt' ? '🇧🇷 Português' : '🇺🇸 English'}
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section className="bg-wa-dark2 border border-wa-border rounded-xl p-4">
+              <h2 className="text-sm font-semibold text-white mb-1">Correções durante a conversa</h2>
+              <p className="text-xs text-wa-sub mb-3">{CORRECTION_LEVELS.find(l => l.value === correction)?.desc}</p>
+              <div className="flex gap-2">
+                {CORRECTION_LEVELS.map(l => (
+                  <button key={l.value} onClick={() => { setCorrection(l.value); saveCorrectionLevel(l.value) }}
+                    className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors border ${
+                      correction === l.value ? 'bg-wa-green/10 border-wa-green text-wa-green' : 'bg-wa-dark3 border-wa-border text-wa-sub hover:text-white'
+                    }`}>
+                    {l.label}
                   </button>
                 ))}
               </div>

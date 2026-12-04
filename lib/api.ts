@@ -1,4 +1,4 @@
-import type { Message, EngagementEntry, Evaluation, FeedbackLang, PersonaReply, HelpSuggestion } from './types'
+import type { Message, EngagementEntry, Evaluation, FeedbackLang, PersonaReply, HelpSuggestion, CorrectionLevel } from './types'
 
 async function postChat<T>(body: Record<string, unknown>, token: string): Promise<T> {
   const resp = await fetch('/api/chat', {
@@ -15,8 +15,8 @@ async function postChat<T>(body: Record<string, unknown>, token: string): Promis
 
 const toHistory = (messages: Message[]) => messages.map(m => ({ role: m.role, content: m.content }))
 
-export function requestPersonaReply(scenarioCode: string, engagement: number, messages: Message[], token: string) {
-  return postChat<PersonaReply>({ tier: 'persona', scenarioCode, engagement, messages: toHistory(messages) }, token)
+export function requestPersonaReply(scenarioCode: string, engagement: number, messages: Message[], correction: CorrectionLevel, token: string) {
+  return postChat<PersonaReply>({ tier: 'persona', scenarioCode, engagement, correction, messages: toHistory(messages) }, token)
 }
 
 export async function requestHelp(scenarioCode: string, text: string, token: string) {

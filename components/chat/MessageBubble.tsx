@@ -20,7 +20,7 @@ export function MessageBubble({ message, onSpeak }: Props) {
   const isSent = message.role === 'user'
 
   return (
-    <div className={`flex my-0.5 ${isSent ? 'justify-end' : 'justify-start'}`}>
+    <div className={`flex flex-col my-0.5 ${isSent ? 'items-end' : 'items-start'}`}>
       <div
         className={`max-w-[75%] px-2.5 py-1.5 text-sm leading-relaxed break-words ${
           isSent
@@ -55,6 +55,14 @@ export function MessageBubble({ message, onSpeak }: Props) {
           </div>
         )}
       </div>
+      {isSent && message.fixes?.map((f, i) => (
+        <div key={i} className="max-w-[75%] mt-1 px-2.5 py-1.5 rounded-lg bg-amber-950/40 border border-amber-800/40 text-xs leading-relaxed">
+          <span className="text-red-300 line-through decoration-red-400/70">{f.wrong}</span>
+          <span className="text-wa-sub"> → </span>
+          <span className="text-green-300 font-medium">{f.right}</span>
+          {f.note && <div className="text-amber-200/80 mt-0.5">💡 {f.note}</div>}
+        </div>
+      ))}
     </div>
   )
 }

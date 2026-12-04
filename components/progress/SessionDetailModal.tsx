@@ -1,6 +1,6 @@
 'use client'
 import type { Session } from '@/lib/types'
-import { SCENARIOS } from '@/lib/scenarios'
+import { findScenario } from '@/lib/personas'
 import { formatDate, SCORE_LABELS } from '@/lib/utils'
 
 function scoreText(n: number) {
@@ -51,7 +51,7 @@ interface Props {
 
 export function SessionDetailModal({ session, onClose }: Props) {
   const ev = session.evaluation
-  const sc = SCENARIOS.find(s => s.code === session.scenario_code)
+  const sc = findScenario(session.scenario_code)
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-wa-dark" onClick={e => { if (e.target === e.currentTarget) onClose() }}>

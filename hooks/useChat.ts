@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 import type { Scenario, Message, EngagementEntry, Evaluation } from '@/lib/types'
 import { typingDelay, sleep, now } from '@/lib/utils'
 import { requestPersonaReply } from '@/lib/api'
+import { getCorrectionLevel } from '@/lib/preferences'
 
 interface ChatStore {
   scenario: Scenario | null
@@ -89,9 +90,20 @@ export const useChatStore = create<ChatStore>()(persist((set, get) => ({
 
   processPersonaReply: async (token) => {
     const state = get()
-    const reply = await requestPersonaReply(state.scenario!.code, state.engagement, state.messages, token)
+    const reply = await requestPersonaReply(state.scenario!.code, state.engagement, state.messages, getCorrectionLevel(), token)
 
     get().updateEngagement(reply.flow)
+
+    // Live corrections belong to the user's last message
+    if (reply.fixes?.length) {
+      set(st => {
+        const i = st.messages.map(m => m.role).lastIndexOf('user')
+        if (i < 0) return {}
+        const messages = [...st.messages]
+        messages[i] = { ...messages[i], fixes: reply.fixes }
+        return { messages }
+      })
+    }
 
     const parts = reply.messages
     for (let i = 0; i < parts.length; i++) {

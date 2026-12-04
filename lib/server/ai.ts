@@ -1,6 +1,6 @@
 import OpenAI from 'openai'
 import type { ChatCompletionMessageParam as ChatMessageParam } from 'openai/resources/chat/completions'
-import type { Scenario, EngagementEntry, FeedbackLang, PersonaReply, HelpSuggestion, Evaluation, StudyFocus } from '@/lib/types'
+import type { Scenario, EngagementEntry, FeedbackLang, PersonaReply, HelpSuggestion, Evaluation, StudyFocus, CorrectionLevel } from '@/lib/types'
 import { buildPersonaPrompt, buildHelperPrompt, buildEvaluatorPrompt } from '@/lib/prompts'
 import { mergeConsecutiveRoles } from '@/lib/utils'
 
@@ -24,6 +24,7 @@ const PERSONA_SCHEMA = obj({
   messages: strArr,
   flow: { type: 'string', enum: ['good', 'ok', 'bad'] },
   end: { type: 'boolean' },
+  fixes: { type: 'array', items: obj({ wrong: str, right: str, note: str }) },
 })
 
 const HELPER_SCHEMA = obj({
@@ -67,19 +68,30 @@ async function completeJSON<T>(opts: {
   return JSON.parse(content) as T
 }
 
-export async function personaReply(s: Scenario, engagement: number, history: ChatMessage[], study?: StudyFocus): Promise<PersonaReply> {
+const MAX_FIXES: Record<CorrectionLevel, number> = { off: 0, light: 1, teacher: 3 }
+
+export async function personaReply(
+  s: Scenario,
+  engagement: number,
+  history: ChatMessage[],
+  study?: StudyFocus,
+  correction: CorrectionLevel = 'off'
+): Promise<PersonaReply> {
   const reply = await completeJSON<PersonaReply>({
     model: CHAT_MODEL,
     messages: [
-      { role: 'system', content: buildPersonaPrompt(s, engagement, study) },
+      { role: 'system', content: buildPersonaPrompt(s, engagement, study, correction) },
       ...mergeConsecutiveRoles(history) as ChatMessageParam[],
     ],
     schemaName: 'persona_reply',
     schema: PERSONA_SCHEMA,
-    maxTokens: 300,
+    maxTokens: correction === 'teacher' ? 550 : 400,
     temperature: 0.85,
   })
   reply.messages = reply.messages.map(m => m.trim()).filter(Boolean).slice(0, 4)
+  reply.fixes = (reply.fixes ?? [])
+    .filter(f => f.wrong.trim() && f.right.trim() && f.wrong.trim() !== f.right.trim())
+    .slice(0, MAX_FIXES[correction])
   return reply
 }
 

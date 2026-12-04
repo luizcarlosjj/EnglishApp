@@ -9,7 +9,7 @@ export interface Persona {
 
 export interface Scenario {
   code: string
-  category: 'work' | 'travel' | 'day' | 'social'
+  category: 'work' | 'travel' | 'day' | 'social' | 'free'
   level: 'beginner' | 'intermediate' | 'challenging'
   cefr: string
   title: string
@@ -33,6 +33,15 @@ export interface Message {
   role: 'user' | 'assistant'
   content: string
   time: string
+  fixes?: Fix[]   // live corrections of this (user) message
+}
+
+export type CorrectionLevel = 'off' | 'light' | 'teacher'
+
+export interface Fix {
+  wrong: string
+  right: string
+  note: string
 }
 
 export type Flow = 'good' | 'ok' | 'bad'
@@ -107,6 +116,7 @@ export interface PersonaReply {
   messages: string[]
   flow: Flow
   end: boolean
+  fixes: Fix[]
 }
 
 export interface HelpSuggestion {

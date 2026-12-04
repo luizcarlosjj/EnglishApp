@@ -50,6 +50,9 @@ O client lê `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` direta
 | DAY_03 | day | challenging | Sports Debate with a Friend |
 | SOC_01 | social | intermediate | Catching Up with a Friend Abroad |
 
+## Free practice (`/practice`)
+Personas in `PRACTICE_PERSONAS` (`lib/personas.ts`: Jake, Emma, Priya, Liam), each with topics (`opening` = first messages). `practiceScenario()` turns persona + topic into a synthetic `Scenario` with code `FREE_<ID>` and `category: 'free'`; `findScenario(code)` resolves fixed scenarios + practice codes (used by `/api/chat`, `/api/voice/token`, progress). No goal/hidden info; the persona only sets `end` when the user says goodbye. To add a persona, add an entry to `PRACTICE_PERSONAS` (no Study doc needed).
+
 To add new scenarios: add an object to the `SCENARIOS` array in `lib/scenarios.ts`. Also save a doc in `docs/scenarios/<CODE>.md` — the Study tab (`/study`) lists every entry in `SCENARIOS` and renders that markdown as the scenario guide at `/study/<CODE>`.
 
 ## Knowledge base
@@ -60,7 +63,7 @@ The Study tab renders `knowledge/*.md` too, but the topic list is hardcoded: a n
 ---
 
 ## Project layout (key files)
-- `app/` — pages: `login`, `scenarios`, `chat`, `evaluation`, `progress`, `study` (+ `[slug]`), `profile`, `invite/[token]`
+- `app/` — pages: `login`, `scenarios`, `practice`, `chat`, `evaluation`, `progress`, `study` (+ `[slug]`), `profile`, `invite/[token]`
 - `app/api/` — `chat`, `sessions`, `admin/create-user`, `admin/invites` (+ `[token]`), `invite/[token]`, `invite/register`
 - `hooks/useChat.ts` — Zustand store with the whole chat state (persisted in `sessionStorage`, survives refresh)
 - `hooks/useVoice.ts` — Web Speech dictation + TTS; `hooks/useFavorites.ts` — favorite scenarios
@@ -112,7 +115,7 @@ In Supabase → Auth → URL Configuration, add your Vercel URL.
 ## Architecture notes
 - Secrets (`OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) are server-side only. Only the `NEXT_PUBLIC_*` Supabase URL/anon key reach the browser (safe by design).
 - `POST /api/chat` never receives prompts — the client sends `scenarioCode` + data and the server builds the prompt (`lib/prompts.ts`) and calls OpenAI (`lib/server/ai.ts`):
-  - `persona`: `{ scenarioCode, engagement, messages }` → `{ messages: string[], flow: 'good'|'ok'|'bad', end: boolean }` (last 12 messages)
+  - `persona`: `{ scenarioCode, engagement, correction, messages }` → `{ messages: string[], flow: 'good'|'ok'|'bad', end: boolean, fixes: [{ wrong, right, note }] }` (last 12 messages)
   - `helper`: `{ scenarioCode, text }` (Portuguese) → `{ suggestions: [{ text, note }] }` (3 options)
   - `evaluator`: `{ scenarioCode, messages, helpCount, engagementLog, feedbackLang }` → `{ evaluation }`
   - Only `user`/`assistant` roles are accepted; content capped at 2000 chars.
@@ -122,7 +125,8 @@ In Supabase → Auth → URL Configuration, add your Vercel URL.
 - Persona replies are structured JSON: each item in `messages` becomes a WhatsApp bubble; `flow` drives engagement; `end` closes the conversation.
 - Engagement starts at 70 (0–100): good +5, ok −2, bad −15. It feeds back into the persona prompt and is logged in `engagement_log`.
 - Sessions are saved via `POST /api/sessions` (server, service role; whitelisted fields, size-capped: 80 messages × 2000 chars, evaluation ≤ 20 KB, `engagement_log` without timestamps). They are saved even if the evaluation fails (`evaluation` = null). Users read only their own sessions (RLS).
-- Profile preferences (feedback language pt/en, notification sound) live in `lib/preferences.ts` and are applied to the evaluator prompt / chat sounds.
+- Live corrections: level `off | light | teacher` (`CORRECTION_LEVELS` in `lib/preferences.ts`, default light; picker in `/practice` and `/profile`, applies to scenarios too). The persona returns `fixes` for the user's last message (light ≤ 1 clear error, teacher ≤ 3 with the rule in Portuguese); `useChat` stores them on that message (`Message.fixes`, not sent back to the AI nor saved) and `MessageBubble` shows them under the bubble.
+- Profile preferences (feedback language pt/en, notification sound, correction level) live in `lib/preferences.ts` and are applied to the evaluator prompt / chat sounds.
 
 ## Notion (study context)
 - Source of truth: 3 Notion data sources (API `2025-09-03`) — Vocabulary (Word, Translation, Theme, Lesson, Status), Mistakes (Wrong, Correct, Rule, Count, Last seen), Lessons (Title, Number, Teacher, Theme, Date, Key phrases). IDs default in `lib/notion/client.ts` (override `NOTION_*_DS`). The databases must be shared with the Notion integration (`NOTION_TOKEN`).
@@ -141,6 +145,7 @@ In Supabase → Auth → URL Configuration, add your Vercel URL.
 ## Extra features built
 - [x] Voice mode via Web Speech API (mic dictation + TTS)
 - [x] Live voice calls via Gemini Live (ephemeral tokens)
+- [x] Free practice `/practice` + live corrections Off/Light/Teacher
 - [x] Study tab (knowledge materials + per-scenario guides)
 - [x] Profile with preferences; Admin tab with user creation + invite links
 

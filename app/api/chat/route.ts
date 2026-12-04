@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/supabase/server'
-import { SCENARIOS } from '@/lib/scenarios'
+import { findScenario } from '@/lib/personas'
 import { personaReply, helperSuggestions, evaluate, type ChatMessage } from '@/lib/server/ai'
 import { consumeDailyRequest } from '@/lib/server/usage'
 import { getStudyContext } from '@/lib/server/study-context'
 import { selectContext } from '@/lib/notion/digest'
-import type { EngagementEntry } from '@/lib/types'
+import type { EngagementEntry, CorrectionLevel } from '@/lib/types'
 
 const PERSONA_WINDOW = 12          // persona only sees the last N messages
 const MAX_EVAL_MESSAGES = 80
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null)
   if (!body) return bad('Invalid body')
 
-  const scenario = SCENARIOS.find(s => s.code === body.scenarioCode)
+  const scenario = findScenario(body.scenarioCode)
   if (!scenario) return bad('Invalid scenario')
 
   if (!(await consumeDailyRequest(user.id))) {
@@ -58,7 +58,8 @@ export async function POST(request: Request) {
         const messages = parseMessages(body.messages, PERSONA_WINDOW)
         if (!messages) return bad('Invalid messages')
         const engagement = Math.min(100, Math.max(0, Number(body.engagement) || 0))
-        return NextResponse.json(await personaReply(scenario, engagement, messages, study))
+        const correction: CorrectionLevel = ['light', 'teacher'].includes(body.correction) ? body.correction : 'off'
+        return NextResponse.json(await personaReply(scenario, engagement, messages, study, correction))
       }
       case 'helper': {
         const text = typeof body.text === 'string' ? body.text.trim() : ''

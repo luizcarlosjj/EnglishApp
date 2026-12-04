@@ -1,7 +1,8 @@
-import type { FeedbackLang } from './types'
+import type { FeedbackLang, CorrectionLevel } from './types'
 
 const FEEDBACK_LANG_KEY = 'eng_feedback_lang'
 const SOUND_KEY = 'eng_sound_enabled'
+const CORRECTION_KEY = 'eng_correction_level'
 
 function read(key: string): string | null {
   if (typeof window === 'undefined') return null
@@ -27,6 +28,21 @@ export function getSoundEnabled(): boolean {
 
 export function setSoundEnabled(enabled: boolean) {
   write(SOUND_KEY, enabled ? '1' : '0')
+}
+
+export const CORRECTION_LEVELS: { value: CorrectionLevel; label: string; desc: string }[] = [
+  { value: 'off', label: 'Off', desc: 'Sem correções durante a conversa (só na avaliação)' },
+  { value: 'light', label: 'Light', desc: 'Só erros claros, no máximo 1 por mensagem' },
+  { value: 'teacher', label: 'Teacher', desc: 'Todos os erros, com a regra explicada' },
+]
+
+export function getCorrectionLevel(): CorrectionLevel {
+  const v = read(CORRECTION_KEY)
+  return v === 'off' || v === 'teacher' ? v : 'light'
+}
+
+export function setCorrectionLevel(level: CorrectionLevel) {
+  write(CORRECTION_KEY, level)
 }
 
 let audioCtx: AudioContext | null = null

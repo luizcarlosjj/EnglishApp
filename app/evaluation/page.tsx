@@ -97,7 +97,7 @@ export default function EvaluationPage() {
   }
 
   function handleReset() {
-    leave('/scenarios')
+    leave(scenario?.category === 'free' ? '/practice' : '/scenarios')
   }
 
   function handleProgress() {

@@ -154,7 +154,7 @@ export default function ChatPage() {
     if (messages.length > 0 && !ended) {
       if (!confirm('Sair desta conversa? Seu progresso será perdido.')) return
     }
-    router.push('/scenarios')
+    router.push(scenario?.category === 'free' ? '/practice' : '/scenarios')
   }
 
   if (!hydrated || !scenario || !user) return null

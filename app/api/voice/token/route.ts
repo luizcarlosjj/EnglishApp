@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/supabase/server'
-import { SCENARIOS } from '@/lib/scenarios'
+import { findScenario } from '@/lib/personas'
 import { buildVoicePrompt } from '@/lib/prompts'
 import { createLiveToken, LIVE_MODEL } from '@/lib/server/voice'
 import { startVoiceCall } from '@/lib/server/usage'
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   if (!process.env.GEMINI_API_KEY) return NextResponse.json({ error: 'Voz não configurada (GEMINI_API_KEY)' }, { status: 503 })
 
   const body = await request.json().catch(() => null)
-  const scenario = SCENARIOS.find(s => s.code === body?.scenarioCode)
+  const scenario = findScenario(body?.scenarioCode)
   if (!scenario) return NextResponse.json({ error: 'Invalid scenario' }, { status: 400 })
 
   const history = Array.isArray(body.messages)

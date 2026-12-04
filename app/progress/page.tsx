@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/auth-context'
 import { fetchSessions } from '@/lib/api'
-import { SCENARIOS } from '@/lib/scenarios'
+import { findScenario } from '@/lib/personas'
 import { formatDate } from '@/lib/utils'
 import type { Session } from '@/lib/types'
 import { BottomNav } from '@/components/layout/BottomNav'
@@ -156,7 +156,7 @@ export default function ProgressPage() {
               <h3 className="text-sm font-semibold text-white mb-2.5">Histórico</h3>
               <div className="flex flex-col gap-2">
                 {sessions.map(s => {
-                  const sc = SCENARIOS.find(x => x.code === s.scenario_code)
+                  const sc = findScenario(s.scenario_code)
                   const score = s.evaluation?.nota_geral
                   const dur = fmtDuration(s.duration_seconds)
                   const date = formatDate(s.created_at)

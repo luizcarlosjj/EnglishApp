@@ -1,4 +1,4 @@
-import type { Scenario, EngagementEntry, FeedbackLang, StudyFocus } from './types'
+import type { Scenario, EngagementEntry, FeedbackLang, StudyFocus, CorrectionLevel } from './types'
 
 // Server-only: prompts are built in /api/chat, never on the client.
 
@@ -34,15 +34,24 @@ Relationship to user: ${s.relationship}
 
 SCENARIO CONTEXT:
 What the user is trying to achieve: ${s.goal}
-Hidden info — ONLY reveal if directly and specifically asked: ${s.hidden.join('; ')}
-Your behavioral cues: ${s.behavior}
+${s.hidden.length ? `Hidden info — ONLY reveal if directly and specifically asked: ${s.hidden.join('; ')}\n` : ''}Your behavioral cues: ${s.behavior}
 If user goes silent, nudge with: ${s.nudges.join(' / ') || '(no nudge needed)'}
 
 The user is an A2/B1 English learner. Stay in character, but if they seem lost, rephrase more simply.
 ${studyWordsBlock(study)}`
 }
 
-export function buildPersonaPrompt(s: Scenario, engagement: number, study?: StudyFocus): string {
+// Live corrections of the user's last message, returned in "fixes" (never inside the persona's messages)
+function correctionRule(level: CorrectionLevel): string {
+  const base = `"fixes" corrects ONLY the user's LAST message: "wrong" = the exact excerpt they wrote, "right" = the corrected excerpt. Never correct inside "messages" — stay in character.`
+  if (level === 'light') return `${base}
+   LIGHT mode: at most 1 fix, and only for a clear grammar/vocabulary/word-order error a teacher would definitely correct. Ignore typos, punctuation, capitalisation, slang and contractions. "note": max 8 words in Portuguese. Empty array if there is no clear error.`
+  if (level === 'teacher') return `${base}
+   TEACHER mode: up to 3 fixes — every real grammar, vocabulary, article, preposition or word-order error, plus very unnatural phrasing. Ignore typos and punctuation. "note": short rule explanation in Portuguese (max 15 words). Empty array if the message is correct.`
+  return `"fixes": always an empty array.`
+}
+
+export function buildPersonaPrompt(s: Scenario, engagement: number, study?: StudyFocus, correction: CorrectionLevel = 'off'): string {
   const engDesc = engagement > 70 ? 'high — you are engaged and enjoying the conversation'
     : engagement > 40 ? 'medium — normal, nothing especially good or bad'
     : engagement > 20 ? 'low — getting bored or a bit frustrated'
@@ -58,9 +67,12 @@ RULES — follow exactly:
    - good: conversation flowed well, user communicated clearly and appropriately
    - ok: neutral, no major issue
    - bad: user was confusing, too brief (one word), repeated themselves, or used wrong tone for this relationship
-5. "end": true only if the conversation reaches a natural end OR the goal is achieved OR engagement drops critically.
+5. "end": ${s.category === 'free'
+    ? 'true only if the user clearly says goodbye. This is free practice — otherwise keep the conversation going.'
+    : 'true only if the conversation reaches a natural end OR the goal is achieved OR engagement drops critically.'}
 6. Language errors that don't hinder understanding → just respond naturally (errors appear in the evaluation later)
-7. Language errors that a real person would not understand → react as a real person would ("sorry, what do you mean?")`
+7. Language errors that a real person would not understand → react as a real person would ("sorry, what do you mean?")
+8. ${correctionRule(correction)}`
 }
 
 // Voice call (Gemini Live): same character, spoken instead of texted. `history` is the WhatsApp chat so far.
@@ -108,7 +120,7 @@ ${knownMistakesBlock(study)}
 SCENARIO: ${s.title} (${s.cefr}, ${s.level})
 Relationship: ${s.relationship}
 Goal: ${s.goal}
-Target vocabulary: ${s.vocab.join(', ')}
+Target vocabulary: ${s.vocab.join(', ') || '(none — free conversation)'}
 Success: ${s.success}
 
 TRANSCRIPT:
@@ -124,7 +136,7 @@ Fill the JSON fields:
 - notas: each criterion 1-5
 - correcoes: max 8; prioritise errors that hurt communication, repeat, or match the student's known recurring mistakes. tipo: gramática, vocabulário, naturalidade or tom
 - jeito_mais_natural: sentences that were correct but unnatural, with what a native would say
-- vocab_usado: target vocab actually used; vocab_sugerido: target vocab the student could have used
+- vocab_usado: target vocab actually used; vocab_sugerido: target vocab the student could have used (free conversation: useful words/phrases for the topics discussed)
 - pontos_fortes / melhorias: 2-3 items each. If the student repeated a known recurring mistake, mention it in melhorias.
 - erros_repetidos: the "wrong" text of each KNOWN MISTAKE the student repeated in this conversation (copy it exactly from the list; empty if none or no list)
 - erros_novos: up to 3 NEW mistakes that are likely to recur (grammar/article/preposition/word order type, not typos), each with wrong (student's words), correct, rule (short explanation in Portuguese). Do not repeat known mistakes here.
