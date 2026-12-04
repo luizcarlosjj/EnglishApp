@@ -8,7 +8,7 @@ A WhatsApp-style English conversation simulator. An AI plays the other person; t
 - **Back-end:** Next.js route handlers in `app/api/` (serverless on Vercel)
 - **AI:** OpenAI — `gpt-4o-mini` for persona/helper, `gpt-4o` for evaluator (override with `EVALUATOR_MODEL`). All prompts are built on the server; responses use structured outputs (`json_schema` strict)
 - **Auth + DB:** Supabase (email+password; tables `sessions`, `invites`, `usage_daily`, `study_context`, RLS on all)
-- **Voice:** Web Speech API in the browser (mic dictation + TTS) — `hooks/useVoice.ts`, no server cost. Live voice calls via **Gemini Live** (paid tier, `@google/genai`) — `hooks/useLiveCall.ts`
+- **Voice:** Web Speech API in the browser (mic dictation + TTS) — `hooks/useVoice.ts`, no server cost. Live voice calls via **Gemini Live** (`@google/genai`; works on the free tier with low limits, billing optional) — `hooks/useLiveCall.ts`
 - **Local dev:** `npm run dev` (Next.js dev server on http://localhost:3000)
 
 ## Auth
@@ -80,7 +80,8 @@ cp .env.example .env
 ```
 - `OPENAI_API_KEY` — https://platform.openai.com/api-keys
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` — Supabase → **Settings → API**
-- `GEMINI_API_KEY` — voice calls (Gemini Live, paid tier)
+- `GEMINI_API_KEY` — voice calls (Gemini Live) — https://aistudio.google.com/apikey (project "EnglishApp"). Without it the 📞 shows "Voz não configurada (GEMINI_API_KEY)".
+  - Billing is optional: the free tier works but has low daily limits and Google may use the data. If calls fail with quota/429 or "model not available" (Vercel logs: `Gemini token error`), enable billing in AI Studio.
 - Optional: `EVALUATOR_MODEL` (default `gpt-4o`), `DAILY_REQUEST_LIMIT` (default 300 AI requests/user/day), `GEMINI_LIVE_MODEL` (default `gemini-3.8-live`), `GEMINI_LIVE_VOICE` (prebuilt voice name), `DAILY_VOICE_SECONDS` (default 1800)
 - Or pull everything from Vercel: `vercel env pull .env.local`
 
