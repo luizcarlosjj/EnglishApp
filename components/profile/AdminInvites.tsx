@@ -73,6 +73,17 @@ export function AdminInvites({ token: authToken }: Props) {
     load()
   }
 
+  async function handleDelete(inviteToken: string) {
+    if (!confirm('Excluir este link da lista? Se ainda estiver pendente, ele deixa de funcionar. Contas já criadas não são afetadas.')) return
+    setRevoking(inviteToken)
+    await fetch(`/api/admin/invites/${inviteToken}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${authToken}` },
+    })
+    setRevoking(null)
+    load()
+  }
+
   function copyUrl(url: string) {
     navigator.clipboard.writeText(url).then(() => {
       setCopied(true)
@@ -161,6 +172,17 @@ export function AdminInvites({ token: authToken }: Props) {
                         </button>
                       </>
                     )}
+                    <button
+                      onClick={() => handleDelete(inv.token)}
+                      disabled={revoking === inv.token}
+                      title="Excluir link"
+                      className="p-1.5 text-wa-sub hover:text-red-400 transition-colors border border-wa-border rounded-md disabled:opacity-50"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                      </svg>
+                    </button>
                   </div>
                 </div>
               )

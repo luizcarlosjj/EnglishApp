@@ -25,7 +25,7 @@ O client lê `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` direta
   UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data || '{"is_admin": true}' WHERE email = '...';
   ```
 - Admins veem a aba Admin em `/profile` (`components/profile/AdminInvites.tsx`): criar usuários e gerar/revogar links de convite.
-- Rotas admin (protegidas por `requireAdmin`): `POST /api/admin/create-user`, `GET/POST /api/admin/invites`, `PATCH /api/admin/invites/[token]` (revogar).
+- Rotas admin (protegidas por `requireAdmin`): `POST /api/admin/create-user`, `GET/POST /api/admin/invites`, `PATCH /api/admin/invites/[token]` (revogar), `DELETE /api/admin/invites/[token]` (excluir da lista; contas criadas não são afetadas).
 - Rotas públicas de convite: `GET /api/invite/[token]` (valida), `POST /api/invite/register` (cria conta). O registro reivindica o convite de forma atômica (update condicional `used_by IS NULL AND used_at IS NULL AND revoked = false`).
 - Tabela `invites` só é acessada pelo service role (RLS ligado, sem policies).
 
