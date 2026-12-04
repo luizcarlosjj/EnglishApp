@@ -58,23 +58,27 @@ const TABS: { key: NavTab; label: string; href: string; icon: React.ReactNode }[
   },
 ]
 
-export function BottomNav({ active }: { active: NavTab }) {
+export function BottomNav({ active: activeKey }: { active: NavTab }) {
   const router = useRouter()
 
   return (
-    <nav className="bg-wa-dark2 border-t border-wa-border flex flex-shrink-0 pb-safe">
-      {TABS.map(tab => (
-        <button
-          key={tab.key}
-          onClick={() => router.push(tab.href)}
-          className={`flex-1 flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium transition-colors ${
-            tab.key === active ? 'text-wa-green' : 'text-wa-sub hover:text-white'
-          }`}
-        >
-          {tab.icon}
-          {tab.label}
-        </button>
-      ))}
+    <nav aria-label="Navegação principal" className="bg-surface border-t border-line flex flex-shrink-0 pb-safe z-nav">
+      {TABS.map(tab => {
+        const active = tab.key === activeKey
+        return (
+          <button
+            key={tab.key}
+            onClick={() => router.push(tab.href)}
+            aria-current={active ? 'page' : undefined}
+            className={`flex-1 min-h-12 flex flex-col items-center justify-center gap-0.5 py-1.5 text-caption font-medium transition-colors duration-fast active:bg-white/5 ${
+              active ? 'text-primary' : 'text-muted hover:text-fg'
+            }`}
+          >
+            <span aria-hidden="true">{tab.icon}</span>
+            {tab.label}
+          </button>
+        )
+      })}
     </nav>
   )
 }

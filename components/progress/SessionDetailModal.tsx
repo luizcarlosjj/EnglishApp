@@ -2,6 +2,7 @@
 import type { Session } from '@/lib/types'
 import { findScenario } from '@/lib/personas'
 import { formatDate, SCORE_LABELS } from '@/lib/utils'
+import { BottomSheet } from '@/components/ui/bottom-sheet'
 
 function scoreText(n: number) {
   if (n >= 75) return 'text-green-400'
@@ -54,29 +55,16 @@ export function SessionDetailModal({ session, onClose }: Props) {
   const sc = findScenario(session.scenario_code)
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-wa-dark" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      {/* Header */}
-      <div className="bg-wa-dark2 border-b border-wa-border px-4 py-3.5 flex items-center gap-3 flex-shrink-0">
-        <button onClick={onClose} className="text-wa-sub hover:text-white transition-colors p-1 -ml-1">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-            <path d="M19 12H5M12 5l-7 7 7 7"/>
-          </svg>
-        </button>
-        <span className="text-xl">{sc?.emoji || '💬'}</span>
-        <div className="flex-1 min-w-0">
-          <div className="font-bold text-sm text-white leading-tight truncate">{sc?.title_pt || session.scenario_code}</div>
-          <div className="text-[11px] text-wa-sub">{formatDate(session.created_at)}</div>
+    <BottomSheet open onClose={onClose} tall title={<>{sc?.emoji || '💬'} {sc?.title_pt || session.scenario_code}</>}>
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-3 -mt-1">
+          <span className="text-footnote text-muted">{formatDate(session.created_at)}</span>
+          {ev?.nota_geral != null && (
+            <span className={`text-title font-bold ${scoreText(ev.nota_geral)}`}>
+              {ev.nota_geral}<span className="text-caption text-muted font-normal">/100</span>
+            </span>
+          )}
         </div>
-        {ev?.nota_geral != null && (
-          <div className={`flex-shrink-0 text-xl font-bold ${scoreText(ev.nota_geral)}`}>
-            {ev.nota_geral}
-            <span className="text-xs text-wa-sub font-normal">/100</span>
-          </div>
-        )}
-      </div>
-
-      {/* Content */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-4">
         {!ev && (
           <div className="text-center text-wa-sub text-sm py-10">Sem avaliação para esta sessão.</div>
         )}
@@ -215,8 +203,7 @@ export function SessionDetailModal({ session, onClose }: Props) {
           </>
         )}
 
-        <div className="h-4" />
       </div>
-    </div>
+    </BottomSheet>
   )
 }
