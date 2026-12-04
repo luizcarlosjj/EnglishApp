@@ -9,13 +9,16 @@ import { EngagementBar } from '@/components/chat/EngagementBar'
 import { MessageBubble } from '@/components/chat/MessageBubble'
 import { TypingIndicator } from '@/components/chat/TypingIndicator'
 import { ChatInputArea } from '@/components/chat/ChatInputArea'
-import { HelpModal } from '@/components/chat/HelpModal'
 import { EndedBanner } from '@/components/chat/EndedBanner'
 import { BriefBanner } from '@/components/chat/BriefBanner'
-import { LiveCallOverlay } from '@/components/chat/LiveCallOverlay'
+import dynamic from 'next/dynamic'
 import { useLiveCall } from '@/hooks/useLiveCall'
 import { formatChatDate } from '@/lib/utils'
 import { getSoundEnabled, playBlip } from '@/lib/preferences'
+
+// Loaded on demand: help sheet and voice-call screen
+const HelpModal = dynamic(() => import('@/components/chat/HelpModal').then(m => m.HelpModal))
+const LiveCallOverlay = dynamic(() => import('@/components/chat/LiveCallOverlay').then(m => m.LiveCallOverlay))
 
 export default function ChatPage() {
   const router = useRouter()

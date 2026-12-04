@@ -7,8 +7,10 @@ import { useFavorites } from '@/hooks/useFavorites'
 import { SCENARIOS } from '@/lib/scenarios'
 import type { Scenario } from '@/lib/types'
 import { ScenarioCard } from '@/components/scenarios/ScenarioCard'
-import { BriefModal } from '@/components/scenarios/BriefModal'
 import { BottomNav } from '@/components/layout/BottomNav'
+import dynamic from 'next/dynamic'
+
+const BriefModal = dynamic(() => import('@/components/scenarios/BriefModal').then(m => m.BriefModal))
 
 const CATEGORIES = [
   { key: 'all',      label: 'Todos' },

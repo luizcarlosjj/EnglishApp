@@ -112,6 +112,13 @@ In Supabase → Auth → URL Configuration, add your Vercel URL.
 
 ---
 
+## Mobile / PWA
+- Mobile-first, dark only. Design tokens: CSS vars `--c-*` in `app/globals.css` + semantic Tailwind names in `tailwind.config.ts` (`bg-surface`, `text-fg`, `text-muted`, `text-body`/`caption`/`footnote`/`title`…, `rounded-control/card/sheet`, `z-nav/sheet/modal/call/toast`, `min-h-touch`). `wa-*` classes are legacy aliases. No hex/`text-[px]` in JSX.
+- Inputs ≥ 16px (no iOS zoom); tap targets ≥ 44px; icon buttons need `aria-label`.
+- App height follows `visualViewport` (`components/layout/ViewportHeight.tsx`, body is `position: fixed`); safe areas via `.pt-safe/.pb-safe` or `var(--safe-bottom)`; `.content-gutter` centers pages at 48rem on desktop.
+- Modals = `components/ui/bottom-sheet.tsx` (Radix Dialog). Heavy modals are `next/dynamic`.
+- PWA: `app/manifest.ts`, icons in `public/icons` (from `icon.svg`), service worker served by `app/sw.js/route.ts` (version = commit SHA; never caches `/api/*`, other origins, non-GET or RSC), `app/offline` (server component), `components/layout/PwaManager.tsx` (register, update toast, offline notice, warm `/study`), install card `components/profile/InstallApp.tsx`.
+
 ## Architecture notes
 - Secrets (`OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) are server-side only. Only the `NEXT_PUBLIC_*` Supabase URL/anon key reach the browser (safe by design).
 - `POST /api/chat` never receives prompts — the client sends `scenarioCode` + data and the server builds the prompt (`lib/prompts.ts`) and calls OpenAI (`lib/server/ai.ts`):

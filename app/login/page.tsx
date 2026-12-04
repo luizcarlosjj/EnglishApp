@@ -45,7 +45,7 @@ export default function LoginPage() {
         />
         <button
           type="submit" disabled={submitting}
-          className="bg-wa-green text-white py-3.5 rounded-3xl font-semibold text-body hover:bg-wa-teal transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="bg-primary text-on-primary py-3.5 rounded-3xl font-semibold text-body hover:bg-wa-teal transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {submitting ? 'Entrando…' : 'Entrar →'}
         </button>

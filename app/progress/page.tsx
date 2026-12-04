@@ -7,7 +7,11 @@ import { findScenario } from '@/lib/personas'
 import { formatDate } from '@/lib/utils'
 import type { Session } from '@/lib/types'
 import { BottomNav } from '@/components/layout/BottomNav'
-import { SessionDetailModal } from '@/components/progress/SessionDetailModal'
+import dynamic from 'next/dynamic'
+
+// Loaded on demand (only when a session is opened)
+const SessionDetailModal = dynamic(() => import('@/components/progress/SessionDetailModal').then(m => m.SessionDetailModal))
+const PAGE_SIZE = 30
 
 function scoreColor(score: number) {
   if (score >= 75) return 'text-success'
@@ -40,6 +44,7 @@ export default function ProgressPage() {
   const router = useRouter()
   const [sessions, setSessions] = useState<Session[]>([])
   const [fetching, setFetching] = useState(true)
+  const [shown, setShown] = useState(PAGE_SIZE)
   const [fetchError, setFetchError] = useState('')
   const [selected, setSelected] = useState<Session | null>(null)
 
@@ -155,7 +160,7 @@ export default function ProgressPage() {
             <div>
               <h3 className="text-footnote font-semibold text-white mb-2.5">Histórico</h3>
               <div className="flex flex-col gap-2">
-                {sessions.map(s => {
+                {sessions.slice(0, shown).map(s => {
                   const sc = findScenario(s.scenario_code)
                   const score = s.evaluation?.nota_geral
                   const dur = fmtDuration(s.duration_seconds)
@@ -203,6 +208,14 @@ export default function ProgressPage() {
                   )
                 })}
               </div>
+              {sessions.length > shown && (
+                <button
+                  onClick={() => setShown(n => n + PAGE_SIZE)}
+                  className="mt-3 w-full min-h-touch rounded-control border border-line text-footnote text-fg-secondary hover:text-fg active:bg-white/5 transition-colors duration-fast"
+                >
+                  Mostrar mais ({sessions.length - shown})
+                </button>
+              )}
             </div>
           </div>
         )}

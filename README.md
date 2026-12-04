@@ -100,6 +100,34 @@ Acesse: [http://localhost:3000](http://localhost:3000)
 
 ---
 
+## Usar no celular (PWA)
+
+O app é mobile-first e pode ser instalado como app (sem barra do navegador, ícone na tela inicial).
+
+**Instalar**
+- **Android (Chrome):** abra o site → **Perfil → Preferências → Instalar** (ou menu ⋮ → *Instalar app*).
+- **iPhone (Safari):** botão **Compartilhar** (quadrado com seta ↑) → **Adicionar à Tela de Início** → **Adicionar**. As instruções também aparecem em *Perfil → Preferências*.
+
+**Como funciona offline**
+- Conversas, avaliação e voz precisam de internet (as chamadas `/api/*` **nunca** são cacheadas).
+- A aba **Estudar** e os guias já abertos funcionam offline; outras telas mostram o aviso “Você está offline”.
+- A cada deploy aparece **“Nova versão disponível → Atualizar”** (o service worker em `/sw.js` leva o id do commit).
+
+**Checklist para testar no celular**
+1. Chat: toque no campo de mensagem — o teclado abre, o campo e a última mensagem continuam visíveis, sem zoom.
+2. Gire/role as telas em 360px: nada de rolagem horizontal.
+3. Abra 💡, um cenário e uma sessão em Progresso: abrem de baixo, rolam por dentro e fecham com ✕, Esc ou arrastando para baixo.
+4. Instale o app e abra pela tela inicial: header abaixo do notch, menu e campo do chat acima da barra inferior.
+5. Modo avião: Estudar abre; outras telas mostram o aviso offline.
+6. Ajustes de acessibilidade → *Reduzir movimento*: animações desligadas.
+
+**Para desenvolvedores**
+- Tokens de design em `app/globals.css` (variáveis `--c-*`) + `tailwind.config.ts` (`bg-surface`, `text-fg`, `text-muted`, `text-body`, `rounded-card`, `z-sheet`…). As classes `wa-*` são apelidos antigos dos mesmos tokens.
+- Altura do app = `visualViewport` (`components/layout/ViewportHeight.tsx`), safe areas via `env(safe-area-inset-*)`.
+- Modais: `components/ui/bottom-sheet.tsx` (Radix Dialog).
+- PWA: `app/manifest.ts`, `app/sw.js/route.ts`, `app/offline`, `components/layout/PwaManager.tsx`, `lib/pwa.ts`, ícones em `public/icons` (fonte: `icon.svg`).
+- O service worker só registra em produção (`npm run build && npm start`); no `npm run dev` ele fica desligado.
+
 ## Deploy (Vercel)
 
 O projeto está configurado para Vercel com Next.js. O deploy é feito via painel ou CLI.

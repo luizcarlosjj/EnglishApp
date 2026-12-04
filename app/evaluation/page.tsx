@@ -267,7 +267,7 @@ export default function EvaluationPage() {
 
             {/* Action buttons */}
             <div className="flex gap-2.5 mt-2 pb-6 flex-wrap">
-              <button onClick={handleReset} className="flex-1 bg-wa-green text-white py-3.5 rounded-xl font-semibold text-body hover:bg-wa-teal transition-colors">
+              <button onClick={handleReset} className="flex-1 bg-primary text-on-primary py-3.5 rounded-xl font-semibold text-body hover:bg-wa-teal transition-colors">
                 Tentar outro cenário
               </button>
               <button onClick={handleProgress} className="flex-1 bg-wa-dark2 text-white py-3.5 rounded-xl font-semibold text-body hover:bg-wa-dark3 transition-colors">
